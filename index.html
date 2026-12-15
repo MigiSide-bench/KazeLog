@@ -1,0 +1,3394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#6bc9d0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KazeLog">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
+  <title>KazeLog</title>
+  <style>
+    :root {
+      --theme: #6bc9d0;
+      --theme-dark: #257d84;
+      --theme-deep: #0f2930;
+      --theme-soft: #eaf8f9;
+      --theme-border: #99dce1;
+      --bg: #f3f7f8;
+      --card: #ffffff;
+      --text: #0f2930;
+      --sub: #5c747a;
+      --border: #cddadd;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --ng: #dc2626;
+      --ng-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.4;
+      overscroll-behavior-y: none;
+    }
+    body {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: 300px;
+      user-select: none;
+    }
+    input, select, button, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+    .icon {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .icon-sm {
+      width: 13px;
+      height: 13px;
+    }
+    .app-wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 6px 10px 18px;
+    }
+    /* 上部スリム3タブ（測定 → 図面 → リスト） */
+    .main-tabs {
+      position: sticky;
+      top: env(safe-area-inset-top, 0px);
+      z-index: 50;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: #dce8ea;
+      padding: 3px;
+      border-radius: 9px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 3px rgba(15, 41, 48, 0.08);
+    }
+    .main-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 31px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--sub);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .main-tab.active {
+      background: var(--theme);
+      color: var(--theme-deep);
+      box-shadow: 0 1px 2px rgba(15, 41, 48, 0.14);
+    }
+    .tab-badge {
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(15, 41, 48, 0.12);
+      color: inherit;
+      padding: 1px 5px;
+      border-radius: 999px;
+      min-width: 17px;
+      text-align: center;
+    }
+    .main-tab.active .tab-badge {
+      background: var(--theme-deep);
+      color: #ffffff;
+    }
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    /* カード・共通フォーム */
+    .card {
+      background: var(--card);
+      border-radius: 11px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      border: 1px solid #dde7e9;
+      box-shadow: 0 1px 2px rgba(15, 41, 48, 0.04);
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+    .row-room-sys { display: grid; grid-template-columns: 1.45fr 0.75fr 0.75fr; gap: 7px; }
+    .field-label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 3px;
+      white-space: nowrap;
+    }
+    .text-input, .select-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      user-select: text;
+    }
+    .text-input:focus, .select-input:focus {
+      outline: none;
+      border-color: var(--theme-dark);
+      box-shadow: 0 0 0 2px rgba(107, 201, 208, 0.25);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 35px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:active { background: #e8f0f1; }
+    .btn-theme {
+      background: var(--theme);
+      border-color: #54b7bf;
+      color: var(--theme-deep);
+    }
+    .btn-theme:active { background: #58b8c0; }
+    .btn-dark {
+      background: var(--theme-deep);
+      border-color: var(--theme-deep);
+      color: #ffffff;
+    }
+    .btn-danger-outline {
+      border-color: #f87171;
+      color: var(--ng);
+      background: #ffffff;
+    }
+    .btn-icon-only {
+      width: 34px;
+      padding: 0;
+    }
+    /* 測定タブ上部セレクタバー */
+    .ContextBar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 7px;
+    }
+    .ContextBar select {
+      height: 35px;
+      font-size: 13px;
+      padding: 0 6px;
+    }
+    /* 専用テンキー入力ボックス */
+    .num-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 40px;
+      padding: 0 9px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #f8fbfb;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .num-box.active {
+      border-color: var(--theme-dark);
+      background: var(--theme-soft);
+      box-shadow: 0 0 0 2px rgba(107, 201, 208, 0.3);
+    }
+    .num-box .val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .num-box .val.placeholder {
+      color: #94a9ae;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .num-box .unit {
+      font-size: 11.5px;
+      color: var(--sub);
+      margin-left: 3px;
+    }
+    .tag-chip {
+      font-size: 10px;
+      background: var(--theme-soft);
+      color: var(--theme-dark);
+      border: 1px solid var(--theme-border);
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    /* 形状切替 */
+    .shape-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background: #e3ecee;
+      padding: 3px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .shape-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 31px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--sub);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .shape-tab.active {
+      background: #ffffff;
+      color: var(--theme-deep);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .area-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border);
+    }
+    /* 目標風速バナー */
+    .target-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--theme-deep);
+      color: #ffffff;
+      padding: 9px 12px;
+      border-radius: 9px;
+      margin-top: 8px;
+      border-left: 4px solid var(--theme);
+    }
+    .target-banner .lbl {
+      font-size: 11.5px;
+      color: var(--theme);
+      font-weight: 700;
+    }
+    .target-banner .sub-lbl {
+      font-size: 10.5px;
+      color: #b7cfd4;
+    }
+    .target-banner .target-val {
+      font-size: 22px;
+      font-weight: 800;
+    }
+    /* 実測グリッド＆判定 */
+    .meas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .meas-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .btn-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      border: none;
+      background: none;
+      color: var(--theme-dark);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 3px 5px;
+    }
+    .result-panel {
+      margin-top: 9px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: #f6fafa;
+      border: 1.5px solid var(--border);
+    }
+    .result-panel.ok {
+      background: var(--ok-bg);
+      border-color: #86efac;
+    }
+    .result-panel.ng {
+      background: var(--ng-bg);
+      border-color: #fca5a5;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 4px;
+      text-align: center;
+    }
+    .res-lbl { font-size: 10.5px; color: var(--sub); font-weight: 700; }
+    .res-num { font-size: 17px; font-weight: 800; margin-top: 1px; }
+    .judge-pill {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .ok .judge-pill { background: var(--ok); color: #ffffff; }
+    .ng .judge-pill { background: var(--ng); color: #ffffff; }
+
+    /* 各タブ末尾フッターボタン領域（スクロール末尾） */
+    .scroll-footer {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 4px;
+    }
+    .scroll-footer .btn {
+      flex: 1;
+      height: 38px;
+    }
+
+    /* 図面タブ */
+    .plan-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      margin-bottom: 7px;
+    }
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: #e3ecee;
+      padding: 3px;
+      border-radius: 8px;
+      margin-bottom: 7px;
+    }
+    .mode-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 31px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--sub);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 3px;
+    }
+    .mode-btn.active {
+      background: var(--theme);
+      color: var(--theme-deep);
+      box-shadow: 0 1px 2px rgba(15, 41, 48, 0.12);
+    }
+    .unplaced-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      background: var(--theme-soft);
+      border: 1px solid var(--theme-border);
+      border-radius: 8px;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+    .unplaced-bar.show { display: flex; }
+    .plan-viewport {
+      position: relative;
+      width: 100%;
+      height: 56vh;
+      min-height: 330px;
+      max-height: 560px;
+      background: #dfe7e9;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .plan-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+    .plan-stage img {
+      display: block;
+      max-width: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+    .plan-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--sub);
+      padding: 20px;
+      text-align: center;
+    }
+    /* 図面上の純粋番号バッジ（ピン形状ではなく番号バッジ） */
+    .num-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      min-width: 28px;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid var(--theme-dark);
+      color: var(--theme-deep);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(15, 41, 48, 0.28);
+      cursor: pointer;
+      z-index: 10;
+      user-select: none;
+    }
+    .num-badge.ok {
+      background: var(--ok);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+    .num-badge.ng {
+      background: var(--ng);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+    .num-badge.selected {
+      box-shadow: 0 0 0 4px rgba(107, 201, 208, 0.65), 0 2px 6px rgba(0, 0, 0, 0.3);
+      z-index: 20;
+    }
+    .zoom-controls {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      gap: 4px;
+      z-index: 30;
+    }
+    .zoom-btn {
+      height: 32px;
+      min-width: 32px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.94);
+      color: var(--theme-deep);
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+    .badge-edit-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 7px;
+      padding: 7px 10px;
+      background: #ffffff;
+      border: 1.5px solid var(--theme-border);
+      border-radius: 9px;
+      font-size: 12.5px;
+    }
+    .badge-edit-bar.show { display: flex; }
+
+    /* リストタブ */
+    .list-item {
+      background: #ffffff;
+      border: 1px solid #d7e3e6;
+      border-radius: 10px;
+      padding: 8px 9px;
+      margin-bottom: 7px;
+    }
+    .list-item.current {
+      border-color: var(--theme-dark);
+      box-shadow: 0 0 0 1.5px rgba(107, 201, 208, 0.35);
+    }
+    .list-row-top {
+      display: grid;
+      grid-template-columns: auto 66px 56px 1fr;
+      gap: 5px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .order-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .order-btn {
+      width: 24px;
+      height: 17px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #f4f8f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .order-btn:disabled { opacity: 0.35; cursor: default; }
+    .inline-input, .inline-select {
+      width: 100%;
+      height: 32px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #fbfdfd;
+      user-select: text;
+    }
+    .list-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--sub);
+      padding: 4px 2px;
+    }
+    .status-chip {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #e5eef0;
+      color: var(--sub);
+    }
+    .status-chip.ok { background: var(--ok-bg); color: var(--ok); }
+    .status-chip.ng { background: var(--ng-bg); color: var(--ng); }
+    .list-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2ecee;
+    }
+
+    /* 専用テンキー（非表示時 pointer-events:none 徹底） */
+    .keypad-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--theme-deep);
+      color: #ffffff;
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+      z-index: 150;
+      box-shadow: 0 -4px 18px rgba(15, 41, 48, 0.3);
+      transform: translateY(110%);
+      transition: transform 0.16s ease-out;
+      pointer-events: none;
+    }
+    .keypad-sheet.open {
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .keypad-inner { max-width: 500px; margin: 0 auto; }
+    .kp-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+    }
+    .kp-title { font-weight: 700; color: var(--theme); }
+    .kp-top-btn {
+      border: 1px solid #35565e;
+      background: #1b3d46;
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .kp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .kp-btn {
+      height: 46px;
+      border: none;
+      border-radius: 8px;
+      background: #1d3f48;
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .kp-btn:active { background: #2c5763; }
+    .kp-btn.fn { background: #294e58; font-size: 14px; }
+    .kp-btn.next {
+      background: var(--theme);
+      color: var(--theme-deep);
+      font-size: 14px;
+      font-weight: 800;
+      grid-row: span 2;
+      height: 98px;
+    }
+
+    /* モーダル共通（非表示時 display:none & pointer-events:none） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 41, 48, 0.55);
+      z-index: 250;
+      display: none;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      background: #ffffff;
+      width: 100%;
+      max-width: 440px;
+      max-height: 86vh;
+      border-radius: 14px;
+      padding: 14px;
+      overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(15, 41, 48, 0.25);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e3ecee;
+      padding-bottom: 9px;
+      margin-bottom: 11px;
+    }
+    .modal-head h3 {
+      margin: 0;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .toast {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--theme-deep);
+      color: #ffffff;
+      border: 1px solid var(--theme);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      z-index: 400;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <!-- モノクロ線画SVGシンボル定義 -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
+    <symbol id="ic-calc" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="10" y2="16"/><line x1="14" y1="16" x2="16" y2="16"/></symbol>
+    <symbol id="ic-map" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></symbol>
+    <symbol id="ic-list" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="ic-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="ic-square" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></symbol>
+    <symbol id="ic-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+    <symbol id="ic-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+    <symbol id="ic-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+    <symbol id="ic-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="ic-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+    <symbol id="ic-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+    <symbol id="ic-move" viewBox="0 0 24 24"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></symbol>
+    <symbol id="ic-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="ic-chev-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+    <symbol id="ic-chev-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+    <symbol id="ic-chev-up" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></symbol>
+    <symbol id="ic-chev-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+    <symbol id="ic-backspace" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></symbol>
+    <symbol id="ic-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="ic-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  </svg>
+
+  <div class="app-wrap">
+    <!-- 最上部スリム3タブ（測定 → 図面 → リスト） -->
+    <nav class="main-tabs">
+      <button type="button" class="main-tab active" id="tabBtnMeas" data-tab="meas">
+        <svg class="icon"><use href="#ic-calc"/></svg><span>測定</span>
+      </button>
+      <button type="button" class="main-tab" id="tabBtnPlan" data-tab="plan">
+        <svg class="icon"><use href="#ic-map"/></svg><span>図面</span>
+      </button>
+      <button type="button" class="main-tab" id="tabBtnList" data-tab="list">
+        <svg class="icon"><use href="#ic-list"/></svg><span>リスト</span>
+        <span class="tab-badge" id="tabListCount">0</span>
+      </button>
+    </nav>
+
+    <!-- ==================== 1. 測定タブ ==================== -->
+    <section class="tab-pane active" id="paneMeas">
+      <div class="ContextBar">
+        <select id="measFolderSelect" class="select-input" style="flex:1;"></select>
+        <select id="measOutletSelect" class="select-input" style="flex:1.25;"></select>
+        <button type="button" class="btn btn-icon-only" id="btnPrevOutlet" title="前の制気口">
+          <svg class="icon"><use href="#ic-chev-left"/></svg>
+        </button>
+        <button type="button" class="btn btn-icon-only" id="btnNextOutlet" title="次の制気口">
+          <svg class="icon"><use href="#ic-chev-right"/></svg>
+        </button>
+        <button type="button" class="btn btn-theme" id="btnNewOutletFromMeas">
+          <svg class="icon icon-sm"><use href="#ic-plus"/></svg><span>新規</span>
+        </button>
+      </div>
+
+      <!-- 部屋名・系統・純粋番号 -->
+      <div class="card">
+        <div class="row-room-sys">
+          <div>
+            <label class="field-label">部屋名・エリア</label>
+            <input type="text" id="measRoomName" class="text-input" placeholder="例: 会議室A">
+          </div>
+          <div>
+            <label class="field-label">系統</label>
+            <select id="measSystem" class="select-input">
+              <option value=""></option>
+              <option value="OA">OA</option>
+              <option value="SA">SA</option>
+              <option value="RA">RA</option>
+              <option value="EA">EA</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">番号</label>
+            <input type="text" inputmode="numeric" id="measNumber" class="text-input" placeholder="1">
+          </div>
+        </div>
+      </div>
+
+      <!-- 形状・寸法・開口率・有効面積（手入力対応） -->
+      <div class="card">
+        <div class="shape-tabs">
+          <button type="button" class="shape-tab active" id="btnShapeRect">
+            <svg class="icon icon-sm"><use href="#ic-square"/></svg><span>四角 (角形)</span>
+          </button>
+          <button type="button" class="shape-tab" id="btnShapeRound">
+            <svg class="icon icon-sm"><use href="#ic-circle"/></svg><span>丸 (丸形 φ)</span>
+          </button>
+        </div>
+
+        <div id="rectFields" class="row-3">
+          <div>
+            <label class="field-label">縦 1辺 (mm)</label>
+            <select id="rectSideA" class="select-input"></select>
+          </div>
+          <div>
+            <label class="field-label">横 もう一辺 <span id="tagSideB" class="tag-chip" style="display:none;">手入力</span></label>
+            <div class="num-box" data-field="rectSideB" id="boxRectSideB">
+              <span class="val" id="valRectSideB">300</span>
+              <span class="unit">mm</span>
+            </div>
+          </div>
+          <div>
+            <label class="field-label">開口率 <span id="tagOpenRateRect" class="tag-chip" style="display:none;">個別</span></label>
+            <div class="num-box" data-field="openRate" id="boxOpenRateRect">
+              <span class="val" id="valOpenRateRect">70</span>
+              <span class="unit">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="roundFields" class="row-2" style="display:none;">
+          <div>
+            <label class="field-label">呼び径 φ (mm)</label>
+            <select id="roundDia" class="select-input"></select>
+          </div>
+          <div>
+            <label class="field-label">開口率 <span id="tagOpenRateRound" class="tag-chip" style="display:none;">個別</span></label>
+            <div class="num-box" data-field="openRate" id="boxOpenRateRound">
+              <span class="val" id="valOpenRateRound">70</span>
+              <span class="unit">%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="area-row">
+          <div class="field-label" style="margin:0;">
+            <span>有効面積</span>
+            <span id="tagEffArea" class="tag-chip" style="display:none;">手入力</span>
+          </div>
+          <div class="num-box" data-field="effArea" id="boxEffArea" style="width:175px;height:36px;">
+            <span class="val" id="valEffArea">0.0630</span>
+            <span class="unit">m²</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 設計風量・目標風速 -->
+      <div class="card">
+        <label class="field-label">設計風量 (必要風量)</label>
+        <div class="num-box" data-field="designAirflow" id="boxDesignAirflow">
+          <span class="val placeholder" id="valDesignAirflow">タップして入力</span>
+          <span class="unit">m³/h</span>
+        </div>
+
+        <div class="target-banner">
+          <div>
+            <div class="lbl">目標風速</div>
+            <div class="sub-lbl" id="criteriaHint">合格基準: 100% 以上</div>
+          </div>
+          <div class="target-val"><span id="targetVelText">--</span> <span style="font-size:13px;font-weight:600;">m/s</span></div>
+        </div>
+      </div>
+
+      <!-- 実測風速・自動判定・メモ -->
+      <div class="card">
+        <div class="meas-header">
+          <span class="field-label" style="margin:0;">実測風速 (m/s) — 入力箇所のみ平均</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="btn-text" id="btnAddPoint">
+              <svg class="icon icon-sm"><use href="#ic-plus"/></svg><span>追加</span>
+            </button>
+            <button type="button" class="btn-text" id="btnRemovePoint" style="color:var(--sub);">
+              <svg class="icon icon-sm"><use href="#ic-minus"/></svg><span>減らす</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="meas-grid" id="measGrid"></div>
+
+        <div class="result-panel" id="resultPanel">
+          <div class="result-grid">
+            <div>
+              <div class="res-lbl">平均風速</div>
+              <div class="res-num"><span id="avgVelText">--</span> <span style="font-size:11px;font-weight:600;">m/s</span></div>
+            </div>
+            <div>
+              <div class="res-lbl">実測風量</div>
+              <div class="res-num"><span id="actualAirflowText">--</span> <span style="font-size:11px;font-weight:600;">m³/h</span></div>
+            </div>
+            <div>
+              <div class="res-lbl">設計比 / 判定</div>
+              <div class="res-num"><span id="ratioText">--</span><span style="font-size:11px;">%</span></div>
+              <span class="judge-pill" id="judgeText" style="display:none;">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:9px;">
+          <label class="field-label"><svg class="icon icon-sm"><use href="#ic-edit"/></svg><span>メモ</span></label>
+          <input type="text" id="measMemo" class="text-input" placeholder="ダンパー開度・特記事項など">
+        </div>
+      </div>
+
+      <!-- 測定タブ末尾：実測値クリア ＋ 設定 -->
+      <div class="scroll-footer">
+        <button type="button" class="btn" id="btnClearMeasBottom">
+          <svg class="icon"><use href="#ic-refresh"/></svg><span>実測値クリア</span>
+        </button>
+        <button type="button" class="btn" id="btnSettingsMeas">
+          <svg class="icon"><use href="#ic-settings"/></svg><span>設定</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 図面タブ ==================== -->
+    <section class="tab-pane" id="panePlan">
+      <div class="plan-toolbar">
+        <select id="planFolderSelect" class="select-input" style="flex:1;min-width:130px;height:35px;"></select>
+        <button type="button" class="btn" id="btnUploadPlan">
+          <svg class="icon"><use href="#ic-upload"/></svg><span>図面登録</span>
+        </button>
+        <input type="file" id="planFileInput" accept="image/*,application/pdf,.pdf" style="display:none;">
+        <button type="button" class="btn btn-theme" id="btnOpenExportPlan">
+          <svg class="icon"><use href="#ic-download"/></svg><span>図面出力</span>
+        </button>
+        <button type="button" class="btn btn-danger-outline btn-icon-only" id="btnClearPlan" title="図面を消去">
+          <svg class="icon"><use href="#ic-trash"/></svg>
+        </button>
+      </div>
+
+      <div class="mode-bar">
+        <button type="button" class="mode-btn active" data-mode="select">
+          <svg class="icon icon-sm"><use href="#ic-target"/></svg><span>選択・測定</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="add">
+          <svg class="icon icon-sm"><use href="#ic-plus"/></svg><span>新規番号</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="place">
+          <svg class="icon icon-sm"><use href="#ic-list"/></svg><span>リスト配置</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="move">
+          <svg class="icon icon-sm"><use href="#ic-move"/></svg><span>位置調整</span>
+        </button>
+      </div>
+
+      <div class="unplaced-bar" id="unplacedBar">
+        <span style="font-weight:700;white-space:nowrap;">配置対象:</span>
+        <select id="unplacedSelect" class="select-input" style="height:31px;font-size:12.5px;flex:1;"></select>
+      </div>
+
+      <div class="plan-viewport" id="planViewport">
+        <div class="plan-empty" id="planEmpty">
+          <svg class="icon" style="width:32px;height:32px;opacity:0.6;"><use href="#ic-image"/></svg>
+          <div style="font-weight:700;">図面が登録されていません</div>
+          <div style="font-size:12px;">「図面登録」から画像またはPDFを読み込んでください（1フォルダ1図面）</div>
+        </div>
+        <div class="plan-stage" id="planStage" style="display:none;">
+          <img id="planImg" alt="図面">
+          <div id="planBadgesLayer"></div>
+        </div>
+        <div class="zoom-controls">
+          <button type="button" class="zoom-btn" id="btnZoomOut">-</button>
+          <button type="button" class="zoom-btn" id="btnZoomFit">全体</button>
+          <button type="button" class="zoom-btn" id="btnZoomIn">+</button>
+        </div>
+      </div>
+
+      <div class="badge-edit-bar" id="badgeEditBar">
+        <span id="badgeEditLabel" style="font-weight:700;">選択中: 番号 1</span>
+        <div style="display:flex;gap:5px;">
+          <button type="button" class="btn" style="height:30px;padding:0 8px;" id="btnJumpMeasFromPlan">測定へ</button>
+          <button type="button" class="btn btn-danger-outline" style="height:30px;padding:0 8px;" id="btnUnplaceBadge">配置解除</button>
+        </div>
+      </div>
+
+      <!-- 図面タブ末尾：設定のみ -->
+      <div class="scroll-footer">
+        <button type="button" class="btn" id="btnSettingsPlan">
+          <svg class="icon"><use href="#ic-settings"/></svg><span>設定</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. リストタブ ==================== -->
+    <section class="tab-pane" id="paneList">
+      <div class="card" style="padding:8px 10px;">
+        <div style="display:flex;gap:5px;align-items:center;margin-bottom:7px;">
+          <svg class="icon"><use href="#ic-folder"/></svg>
+          <select id="listFolderSelect" class="select-input" style="flex:1;height:35px;"></select>
+          <button type="button" class="btn" id="btnNewFolder" title="新規フォルダ">
+            <svg class="icon icon-sm"><use href="#ic-plus"/></svg><span>新規</span>
+          </button>
+          <button type="button" class="btn btn-icon-only" id="btnRenameFolder" title="フォルダ名変更">
+            <svg class="icon icon-sm"><use href="#ic-edit"/></svg>
+          </button>
+          <button type="button" class="btn btn-danger-outline btn-icon-only" id="btnDeleteFolder" title="フォルダ削除">
+            <svg class="icon icon-sm"><use href="#ic-trash"/></svg>
+          </button>
+        </div>
+        <div style="display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;">
+          <button type="button" class="btn btn-theme" id="btnOpenAddOutletModal">
+            <svg class="icon icon-sm"><use href="#ic-plus"/></svg><span>制気口追加</span>
+          </button>
+          <button type="button" class="btn" id="btnOpenImportModal">
+            <svg class="icon icon-sm"><use href="#ic-upload"/></svg><span>インポート</span>
+          </button>
+          <button type="button" class="btn" id="btnExportCsv">
+            <svg class="icon icon-sm"><use href="#ic-download"/></svg><span>CSV出力</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="outletListContainer"></div>
+
+      <!-- リストタブ末尾：設定のみ -->
+      <div class="scroll-footer">
+        <button type="button" class="btn" id="btnSettingsList">
+          <svg class="icon"><use href="#ic-settings"/></svg><span>設定</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 専用テンキー -->
+  <div class="keypad-sheet" id="keypadSheet">
+    <div class="keypad-inner">
+      <div class="kp-bar">
+        <span class="kp-title" id="kpTitle">数値入力</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="kp-top-btn" id="kpResetAuto" style="display:none;">自動計算に戻す</button>
+          <button type="button" class="kp-top-btn" id="kpClose">完了</button>
+        </div>
+      </div>
+      <div class="kp-grid">
+        <button type="button" class="kp-btn" data-key="7">7</button>
+        <button type="button" class="kp-btn" data-key="8">8</button>
+        <button type="button" class="kp-btn" data-key="9">9</button>
+        <button type="button" class="kp-btn fn" data-key="BS"><svg class="icon"><use href="#ic-backspace"/></svg></button>
+
+        <button type="button" class="kp-btn" data-key="4">4</button>
+        <button type="button" class="kp-btn" data-key="5">5</button>
+        <button type="button" class="kp-btn" data-key="6">6</button>
+        <button type="button" class="kp-btn fn" data-key="CLR">C</button>
+
+        <button type="button" class="kp-btn" data-key="1">1</button>
+        <button type="button" class="kp-btn" data-key="2">2</button>
+        <button type="button" class="kp-btn" data-key="3">3</button>
+        <button type="button" class="kp-btn next" data-key="NEXT">次へ</button>
+
+        <button type="button" class="kp-btn" data-key="0">0</button>
+        <button type="button" class="kp-btn" data-key="00">00</button>
+        <button type="button" class="kp-btn" data-key=".">.</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3><svg class="icon"><use href="#ic-settings"/></svg><span>全体設定・データ管理</span></h3>
+        <button type="button" class="btn" id="btnCloseSettings" style="height:30px;">閉じる</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label">デフォルト開口率 (%) ※チャンバー使用時は100</label>
+        <input type="number" id="setDefOpenRate" class="text-input" min="1" max="100" step="1">
+      </div>
+      <div class="row-2" style="margin-bottom:12px;">
+        <div>
+          <label class="field-label">合格下限 (%)</label>
+          <input type="number" id="setMinPass" class="text-input" min="50" max="150" step="1">
+        </div>
+        <div>
+          <label class="field-label">合格上限 (% / 空欄で上限なし)</label>
+          <input type="number" id="setMaxPass" class="text-input" placeholder="上限なし" min="80" max="200" step="1">
+        </div>
+      </div>
+      <button type="button" class="btn btn-theme" id="btnSaveSettings" style="width:100%;height:38px;margin-bottom:14px;">設定を保存して反映</button>
+
+      <div style="border-top:1px solid #e3ecee;padding-top:11px;display:flex;flex-direction:column;gap:8px;">
+        <div class="field-label">データ削除（確認画面が表示されます）</div>
+        <button type="button" class="btn btn-danger-outline" id="btnClearFolderOutlets" style="width:100%;height:36px;">
+          <svg class="icon icon-sm"><use href="#ic-trash"/></svg><span>現在のフォルダの制気口リストを全消去</span>
+        </button>
+        <button type="button" class="btn btn-danger-outline" id="btnResetAllApp" style="width:100%;height:36px;">
+          <svg class="icon icon-sm"><use href="#ic-alert"/></svg><span>全フォルダ・図面・リストを完全初期化</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- フォルダ作成・名前変更モーダル -->
+  <div class="modal-backdrop" id="folderModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3><svg class="icon"><use href="#ic-folder"/></svg><span id="folderModalTitle">新規フォルダ作成</span></h3>
+        <button type="button" class="btn" id="btnCloseFolderModal" style="height:30px;">閉じる</button>
+      </div>
+      <label class="field-label">フォルダ名</label>
+      <input type="text" id="folderNameInput" class="text-input" placeholder="例: 2F 執務室エリア" style="margin-bottom:12px;">
+      <button type="button" class="btn btn-theme" id="btnSaveFolderModal" style="width:100%;height:38px;">保存する</button>
+    </div>
+  </div>
+
+  <!-- 制気口 事前追加モーダル -->
+  <div class="modal-backdrop" id="addOutletModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3><svg class="icon"><use href="#ic-plus"/></svg><span>制気口をリストに追加</span></h3>
+        <button type="button" class="btn" id="btnCloseAddOutlet" style="height:30px;">閉じる</button>
+      </div>
+      <div class="row-room-sys" style="margin-bottom:9px;">
+        <div>
+          <label class="field-label">部屋名</label>
+          <input type="text" id="addRoomInput" class="text-input" placeholder="例: 会議室A">
+        </div>
+        <div>
+          <label class="field-label">系統</label>
+          <select id="addSysInput" class="select-input">
+            <option value=""></option>
+            <option value="OA">OA</option>
+            <option value="SA">SA</option>
+            <option value="RA">RA</option>
+            <option value="EA">EA</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">番号</label>
+          <input type="text" inputmode="numeric" id="addNumInput" class="text-input">
+        </div>
+      </div>
+      <div class="row-3" style="margin-bottom:9px;">
+        <div>
+          <label class="field-label">形状</label>
+          <select id="addShapeInput" class="select-input">
+            <option value="rect">四角 (角形)</option>
+            <option value="round">丸 (φ)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">寸法 (mm)</label>
+          <select id="addSizeInput" class="select-input"></select>
+        </div>
+        <div>
+          <label class="field-label">設計風量 (m³/h)</label>
+          <input type="number" id="addDesignInput" class="text-input" placeholder="例: 300">
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label class="field-label">メモ</label>
+        <input type="text" id="addMemoInput" class="text-input" placeholder="任意">
+      </div>
+      <button type="button" class="btn btn-theme" id="btnConfirmAddOutlet" style="width:100%;height:38px;">追加する</button>
+    </div>
+  </div>
+
+  <!-- CSVインポートモーダル -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3><svg class="icon"><use href="#ic-upload"/></svg><span>CSVインポート</span></h3>
+        <button type="button" class="btn" id="btnCloseImport" style="height:30px;">閉じる</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label">取り込み先</label>
+        <select id="importTargetMode" class="select-input" style="margin-bottom:7px;">
+          <option value="current">既存のフォルダに追加</option>
+          <option value="new">新規フォルダを作成して追加</option>
+        </select>
+        <div id="importExistingWrap">
+          <select id="importFolderSelect" class="select-input"></select>
+        </div>
+        <div id="importNewWrap" style="display:none;">
+          <input type="text" id="importNewFolderName" class="text-input" placeholder="新規フォルダ名を入力">
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label class="field-label">CSVファイルを選択 (UTF-8 / Shift_JIS 自動判別)</label>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" class="text-input" style="padding:6px;">
+      </div>
+      <div style="display:flex;gap:7px;">
+        <button type="button" class="btn" id="btnDownloadTemplate" style="flex:1;height:38px;">ひな形CSV保存</button>
+        <button type="button" class="btn btn-theme" id="btnExecuteImport" style="flex:1.2;height:38px;">インポート実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 図面出力モーダル（図面＋番号バッジのみ PNG / 単ページPDF出力） -->
+  <div class="modal-backdrop" id="exportPlanModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3><svg class="icon"><use href="#ic-download"/></svg><span>番号入り図面の出力</span></h3>
+        <button type="button" class="btn" id="btnCloseExportPlan" style="height:30px;">閉じる</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--sub);margin:0 0 12px;">
+        アプリのボタンや画面枠を含めず、図面と配置済み番号バッジ（合否カラー反映）のみを高解像度で出力します。
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn btn-theme" id="btnExportPlanPdf" style="width:100%;height:40px;">
+          <svg class="icon"><use href="#ic-download"/></svg><span>PDF出力（図面のみ単ページ .pdf 保存）</span>
+        </button>
+        <button type="button" class="btn" id="btnExportPlanPng" style="width:100%;height:40px;">
+          <svg class="icon"><use href="#ic-image"/></svg><span>PNG画像として保存 (.png)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDFページ選択モーダル -->
+  <div class="modal-backdrop" id="pdfPageModal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3><svg class="icon"><use href="#ic-image"/></svg><span>PDFページ選択</span></h3>
+        <button type="button" class="btn" id="btnClosePdfPage" style="height:30px;">キャンセル</button>
+      </div>
+      <label class="field-label" id="pdfPageCountLabel">読み込むページを選択してください</label>
+      <select id="pdfPageSelect" class="select-input" style="margin-bottom:12px;"></select>
+      <button type="button" class="btn btn-theme" id="btnConfirmPdfPage" style="width:100%;height:38px;">このページを図面として登録</button>
+    </div>
+  </div>
+
+  <!-- 誤操作防止 共通確認モーダル -->
+  <div class="modal-backdrop" id="confirmModal" style="z-index:320;">
+    <div class="modal-panel" style="max-width:380px;">
+      <div class="modal-head">
+        <h3><svg class="icon" style="color:var(--ng);"><use href="#ic-alert"/></svg><span id="confirmTitle">確認</span></h3>
+      </div>
+      <p id="confirmMessage" style="font-size:13.5px;margin:0 0 14px;line-height:1.5;"></p>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn" id="btnConfirmCancel" style="flex:1;height:38px;">キャンセル</button>
+        <button type="button" class="btn btn-dark" id="btnConfirmOk" style="flex:1;height:38px;background:var(--ng);border-color:var(--ng);">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">保存しました</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // PWA Service Worker 登録
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+
+      // IndexedDB + localStorage フォールバックによる大容量永続ストレージ
+      const DB_NAME = 'KazeLogDB_v1';
+      const STORE_NAME = 'kv';
+      const STATE_KEY = 'app_state_v1';
+      let idbInstance = null;
+
+      function openDB() {
+        return new Promise(function (resolve) {
+          if (idbInstance) return resolve(idbInstance);
+          if (!window.indexedDB) return resolve(null);
+          let settled = false;
+          const timer = setTimeout(function () {
+            if (!settled) { settled = true; resolve(null); }
+          }, 1200);
+          try {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = function (e) {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME);
+              }
+            };
+            req.onsuccess = function (e) {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                idbInstance = e.target.result;
+                resolve(idbInstance);
+              }
+            };
+            req.onerror = function () {
+              if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+            };
+          } catch (err) {
+            if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+          }
+        });
+      }
+
+      async function loadPersistedState() {
+        const db = await openDB();
+        if (db) {
+          try {
+            const val = await new Promise(function (resolve) {
+              const tx = db.transaction(STORE_NAME, 'readonly');
+              const req = tx.objectStore(STORE_NAME).get(STATE_KEY);
+              req.onsuccess = function () { resolve(req.result || null); };
+              req.onerror = function () { resolve(null); };
+            });
+            if (val) return val;
+          } catch (e) {}
+        }
+        try {
+          const raw = localStorage.getItem(STATE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
+      }
+
+      let saveTimer = null;
+      function persistState() {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(async function () {
+          const snapshot = JSON.parse(JSON.stringify(state));
+          const db = await openDB();
+          if (db) {
+            try {
+              const tx = db.transaction(STORE_NAME, 'readwrite');
+              tx.objectStore(STORE_NAME).put(snapshot, STATE_KEY);
+            } catch (e) {}
+          }
+          try {
+            // 図面データが小さい場合のみlocalStorageにもミラー保存
+            const lite = JSON.stringify(snapshot);
+            if (lite.length < 4200000) localStorage.setItem(STATE_KEY, lite);
+          } catch (e) {}
+        }, 80);
+      }
+
+      function uid() {
+        return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      // 初期サンプル平面図生成
+      function createSamplePlanDataUrl() {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 900;
+          c.height = 620;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.strokeStyle = '#1e3a40';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(50, 50, 800, 520);
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(450, 50); ctx.lineTo(450, 390);
+          ctx.moveTo(50, 390); ctx.lineTo(850, 390);
+          ctx.stroke();
+          ctx.strokeStyle = '#94b2b8';
+          ctx.setLineDash([8, 8]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(160, 180); ctx.lineTo(740, 180);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#47656b';
+          ctx.font = 'bold 20px sans-serif';
+          ctx.fillText('会議室 A', 75, 90);
+          ctx.fillText('執務室 エリア', 475, 90);
+          ctx.fillText('廊下・共用部', 75, 430);
+          return c.toDataURL('image/png');
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function createDefaultOutlet(numStr, room, sys, design, x, y) {
+        return {
+          id: uid(),
+          roomName: room || '',
+          system: sys || '',
+          number: String(numStr),
+          shape: 'rect',
+          rectSideA: 300,
+          rectSideB: 300,
+          rectSideBManual: false,
+          roundDia: 200,
+          openRateOverride: '',
+          effAreaManual: false,
+          effAreaOverride: '',
+          designAirflow: design !== undefined ? String(design) : '',
+          pointCount: 4,
+          measurements: ['', '', '', ''],
+          memo: '',
+          posX: typeof x === 'number' ? x : null,
+          posY: typeof y === 'number' ? y : null
+        };
+      }
+
+      function createInitialState() {
+        const fId = uid();
+        const o1 = createDefaultOutlet('1', '会議室A', 'SA', '300', 0.27, 0.34);
+        const o2 = createDefaultOutlet('2', '執務室', 'SA', '450', 0.68, 0.34);
+        const o3 = createDefaultOutlet('3', '廊下', 'EA', '250', 0.45, 0.76);
+        return {
+          activeTab: 'meas',
+          settings: {
+            defaultOpenRate: 70,
+            minPassRatio: 100,
+            maxPassRatio: ''
+          },
+          currentFolderId: fId,
+          currentOutletId: o1.id,
+          folders: [
+            {
+              id: fId,
+              name: '1F サンプルエリア',
+              planDataUrl: createSamplePlanDataUrl(),
+              planWidth: 900,
+              planHeight: 620,
+              outlets: [o1, o2, o3]
+            }
+          ]
+        };
+      }
+
+      let state = createInitialState();
+      let activeKeypadField = null;
+      let freshKeypadFocus = false;
+      let planMode = 'select'; // select | add | place | move
+      let selectedPlanOutletId = null;
+      let confirmCallback = null;
+      let folderModalMode = 'new';
+
+      // 図面ズーム＆パン状態
+      let viewScale = 1;
+      let viewX = 0;
+      let viewY = 0;
+
+      function $(id) { return document.getElementById(id); }
+      function on(id, ev, fn) {
+        const el = $(id);
+        if (el) el.addEventListener(ev, fn);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = $('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2000);
+      }
+
+      function askConfirm(title, message, okLabel, onOk) {
+        $('confirmTitle').textContent = title || '確認';
+        $('confirmMessage').textContent = message || '';
+        $('btnConfirmOk').textContent = okLabel || '実行する';
+        confirmCallback = onOk;
+        $('confirmModal').classList.add('open');
+      }
+
+      function closeConfirm() {
+        $('confirmModal').classList.remove('open');
+        confirmCallback = null;
+      }
+
+      function getCurrentFolder() {
+        let f = state.folders.find(function (x) { return x.id === state.currentFolderId; });
+        if (!f && state.folders.length > 0) {
+          f = state.folders[0];
+          state.currentFolderId = f.id;
+        }
+        return f;
+      }
+
+      function ensureFolderHasOutlet(folder) {
+        if (!folder) return null;
+        if (!Array.isArray(folder.outlets)) folder.outlets = [];
+        if (folder.outlets.length === 0) {
+          const o = createDefaultOutlet('1', '', '', '', null, null);
+          folder.outlets.push(o);
+          state.currentOutletId = o.id;
+          return o;
+        }
+        let cur = folder.outlets.find(function (x) { return x.id === state.currentOutletId; });
+        if (!cur) {
+          cur = folder.outlets[0];
+          state.currentOutletId = cur.id;
+        }
+        return cur;
+      }
+
+      function getCurrentOutlet() {
+        const folder = getCurrentFolder();
+        return ensureFolderHasOutlet(folder);
+      }
+
+      // 純粋な番号の正規化（SA-1 等が渡されても純粋な数字部分を取り出す）
+      function parseSysAndPureNumber(rawSys, rawNum) {
+        let sys = String(rawSys || '').trim().toUpperCase();
+        let str = String(rawNum || '').trim();
+        const m = str.match(/^(OA|SA|RA|EA)[\s\-_]*(\d+)$/i);
+        if (m) {
+          if (!sys) sys = m[1].toUpperCase();
+          str = m[2];
+        } else {
+          const digits = str.replace(/[^\d]/g, '');
+          if (digits) str = String(parseInt(digits, 10));
+        }
+        if (!['OA', 'SA', 'RA', 'EA'].includes(sys)) sys = '';
+        return { system: sys, number: str };
+      }
+
+      // 対象フォルダ内で未使用の最小連番（1, 2, 3...）を返す
+      function getNextAvailableNumber(folder) {
+        const used = new Set();
+        (folder.outlets || []).forEach(function (o) {
+          const n = parseInt(o.number, 10);
+          if (!isNaN(n) && n > 0) used.add(n);
+        });
+        let candidate = 1;
+        while (used.has(candidate)) candidate++;
+        return String(candidate);
+      }
+
+      function isDuplicateNumberInFolder(folder, numStr, excludeId) {
+        const clean = String(numStr || '').trim();
+        if (!clean) return false;
+        return (folder.outlets || []).some(function (o) {
+          return o.id !== excludeId && String(o.number).trim() === clean;
+        });
+      }
+
+      // 削除時に欠番が出ないようフォルダ内のリスト順で 1, 2, 3... を自動振り直し
+      function renumberFolderSequentially(folder) {
+        if (!folder || !Array.isArray(folder.outlets)) return;
+        folder.outlets.forEach(function (o, idx) {
+          o.number = String(idx + 1);
+        });
+      }
+
+      // 計算ロジック
+      function getOutletOpenRate(outlet) {
+        if (outlet.openRateOverride !== '' && !isNaN(parseFloat(outlet.openRateOverride))) {
+          return parseFloat(outlet.openRateOverride);
+        }
+        return parseFloat(state.settings.defaultOpenRate) || 70;
+      }
+
+      function calcAutoArea(outlet) {
+        const rate = getOutletOpenRate(outlet) / 100;
+        if (outlet.shape === 'rect') {
+          const a = (parseFloat(outlet.rectSideA) || 0) / 1000;
+          const b = (parseFloat(outlet.rectSideB) || 0) / 1000;
+          return a * b * rate;
+        } else {
+          const r = ((parseFloat(outlet.roundDia) || 0) / 1000) / 2;
+          return Math.PI * r * r * rate;
+        }
+      }
+
+      function getOutletEffectiveArea(outlet) {
+        if (outlet.effAreaManual && outlet.effAreaOverride !== '' && !isNaN(parseFloat(outlet.effAreaOverride))) {
+          return parseFloat(outlet.effAreaOverride);
+        }
+        return calcAutoArea(outlet);
+      }
+
+      // サイズ・形状・開口率が変わったら有効面積の手入力を自動解除して再計算
+      function clearManualAreaOnSpecChange(outlet) {
+        if (outlet) {
+          outlet.effAreaManual = false;
+          outlet.effAreaOverride = '';
+        }
+      }
+
+      function evaluateOutlet(outlet) {
+        const area = getOutletEffectiveArea(outlet);
+        const designNum = parseFloat(outlet.designAirflow);
+        const targetVel = (area > 0 && designNum > 0) ? (designNum / (3600 * area)) : null;
+
+        const validMeas = [];
+        const pt = outlet.pointCount || 4;
+        for (let i = 0; i < pt; i++) {
+          const raw = (outlet.measurements || [])[i];
+          const v = parseFloat(raw);
+          if (raw !== '' && raw !== undefined && !isNaN(v)) validMeas.push(v);
+        }
+
+        if (validMeas.length === 0 || area <= 0) {
+          return {
+            area: area,
+            targetVel: targetVel,
+            validMeas: validMeas,
+            avgVel: null,
+            actualAirflow: null,
+            ratio: null,
+            status: 'unmeasured',
+            judgeLabel: '未測定'
+          };
+        }
+
+        const avgVel = validMeas.reduce(function (a, b) { return a + b; }, 0) / validMeas.length;
+        const actualQ = avgVel * area * 3600;
+        if (designNum > 0) {
+          const ratio = (actualQ / designNum) * 100;
+          const minP = parseFloat(state.settings.minPassRatio) || 100;
+          const maxP = state.settings.maxPassRatio !== '' ? parseFloat(state.settings.maxPassRatio) : null;
+          const isOk = ratio >= minP && (maxP !== null && !isNaN(maxP) ? ratio <= maxP : true);
+          return {
+            area: area,
+            targetVel: targetVel,
+            validMeas: validMeas,
+            avgVel: avgVel,
+            actualAirflow: Math.round(actualQ),
+            ratio: ratio,
+            status: isOk ? 'ok' : 'ng',
+            judgeLabel: isOk ? '合格' : '不足/範囲外'
+          };
+        }
+
+        return {
+          area: area,
+          targetVel: targetVel,
+          validMeas: validMeas,
+          avgVel: avgVel,
+          actualAirflow: Math.round(actualQ),
+          ratio: null,
+          status: 'unmeasured',
+          judgeLabel: '--'
+        };
+      }
+
+      // プルダウン初期化 (100〜500mm 50刻み)
+      function initDimensionSelects() {
+        ['rectSideA', 'roundDia', 'addSizeInput'].forEach(function (id) {
+          const sel = $(id);
+          if (!sel) return;
+          sel.innerHTML = '';
+          for (let v = 100; v <= 500; v += 50) {
+            const opt = document.createElement('option');
+            opt.value = String(v);
+            opt.textContent = (id === 'roundDia' ? 'φ ' : '') + v + ' mm';
+            sel.appendChild(opt);
+          }
+          sel.value = '300';
+        });
+      }
+
+      // タブ切替（測定 → 図面 → リスト）
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        closeKeypad();
+        ['meas', 'plan', 'list'].forEach(function (t) {
+          const btn = $(t === 'meas' ? 'tabBtnMeas' : (t === 'plan' ? 'tabBtnPlan' : 'tabBtnList'));
+          const pane = $(t === 'meas' ? 'paneMeas' : (t === 'plan' ? 'panePlan' : 'paneList'));
+          if (btn) btn.classList.toggle('active', t === tabName);
+          if (pane) pane.classList.toggle('active', t === tabName);
+        });
+        renderAll();
+        if (tabName === 'plan') {
+          requestAnimationFrame(function () {
+            if (viewScale === 1 && viewX === 0 && viewY === 0) fitPlanToViewport();
+            else applyPlanTransform();
+          });
+        }
+        persistState();
+      }
+
+      function populateFolderSelects() {
+        const folder = getCurrentFolder();
+        ['measFolderSelect', 'planFolderSelect', 'listFolderSelect', 'importFolderSelect'].forEach(function (id) {
+          const sel = $(id);
+          if (!sel) return;
+          const prev = sel.value;
+          sel.innerHTML = '';
+          state.folders.forEach(function (f) {
+            const o = document.createElement('option');
+            o.value = f.id;
+            o.textContent = f.name + ' (' + (f.outlets ? f.outlets.length : 0) + ')';
+            sel.appendChild(o);
+          });
+          if (id === 'importFolderSelect' && prev && state.folders.some(function (f) { return f.id === prev; })) {
+            sel.value = prev;
+          } else if (folder) {
+            sel.value = folder.id;
+          }
+        });
+        $('tabListCount').textContent = folder && folder.outlets ? folder.outlets.length : 0;
+      }
+
+      // ==================== 1. 測定タブ描画 ====================
+      function renderMeasTab() {
+        const folder = getCurrentFolder();
+        const outlet = getCurrentOutlet();
+        if (!folder || !outlet) return;
+
+        const outSel = $('measOutletSelect');
+        outSel.innerHTML = '';
+        folder.outlets.forEach(function (o) {
+          const opt = document.createElement('option');
+          opt.value = o.id;
+          const sysPart = o.system ? ' [' + o.system + ']' : '';
+          const roomPart = o.roomName ? ' ' + o.roomName : '';
+          opt.textContent = 'No.' + o.number + sysPart + roomPart;
+          outSel.appendChild(opt);
+        });
+        outSel.value = outlet.id;
+
+        if (document.activeElement !== $('measRoomName')) $('measRoomName').value = outlet.roomName || '';
+        $('measSystem').value = outlet.system || '';
+        if (document.activeElement !== $('measNumber')) $('measNumber').value = outlet.number || '';
+        if (document.activeElement !== $('measMemo')) $('measMemo').value = outlet.memo || '';
+
+        const isRect = outlet.shape === 'rect';
+        $('btnShapeRect').classList.toggle('active', isRect);
+        $('btnShapeRound').classList.toggle('active', !isRect);
+        $('rectFields').style.display = isRect ? 'grid' : 'none';
+        $('roundFields').style.display = isRect ? 'none' : 'grid';
+
+        $('rectSideA').value = String(outlet.rectSideA || 300);
+        $('roundDia').value = String(outlet.roundDia || 200);
+        $('valRectSideB').textContent = outlet.rectSideB || '0';
+        $('tagSideB').style.display = outlet.rectSideBManual ? 'inline-block' : 'none';
+
+        const openRate = getOutletOpenRate(outlet);
+        const hasRateOverride = outlet.openRateOverride !== '';
+        $('valOpenRateRect').textContent = openRate;
+        $('valOpenRateRound').textContent = openRate;
+        $('tagOpenRateRect').style.display = hasRateOverride ? 'inline-block' : 'none';
+        $('tagOpenRateRound').style.display = hasRateOverride ? 'inline-block' : 'none';
+
+        const ev = evaluateOutlet(outlet);
+        $('valEffArea').textContent = outlet.effAreaManual && outlet.effAreaOverride !== ''
+          ? outlet.effAreaOverride
+          : (ev.area > 0 ? ev.area.toFixed(4) : '0.0000');
+        $('tagEffArea').style.display = outlet.effAreaManual ? 'inline-block' : 'none';
+
+        const dEl = $('valDesignAirflow');
+        if (!outlet.designAirflow) {
+          dEl.textContent = 'タップして入力';
+          dEl.classList.add('placeholder');
+        } else {
+          dEl.textContent = outlet.designAirflow;
+          dEl.classList.remove('placeholder');
+        }
+
+        const minP = parseFloat(state.settings.minPassRatio) || 100;
+        const maxP = state.settings.maxPassRatio !== '' ? parseFloat(state.settings.maxPassRatio) : null;
+        $('criteriaHint').textContent = maxP !== null && !isNaN(maxP)
+          ? '合格基準: ' + minP + '% 〜 ' + maxP + '%'
+          : '合格基準: ' + minP + '% 以上';
+        $('targetVelText').textContent = ev.targetVel !== null ? ev.targetVel.toFixed(2) : '--';
+
+        // 実測入力枠描画
+        const grid = $('measGrid');
+        grid.innerHTML = '';
+        const ptCount = outlet.pointCount || 4;
+        while (outlet.measurements.length < ptCount) outlet.measurements.push('');
+        for (let i = 0; i < ptCount; i++) {
+          const val = outlet.measurements[i] || '';
+          const fKey = 'meas_' + i;
+          const wrap = document.createElement('div');
+          wrap.innerHTML =
+            '<label class="field-label">測定 ' + (i + 1) + '</label>' +
+            '<div class="num-box ' + (activeKeypadField === fKey ? 'active' : '') + '" data-field="' + fKey + '">' +
+              '<span class="val ' + (val === '' ? 'placeholder' : '') + '">' + (val === '' ? '未入力' : val) + '</span>' +
+              '<span class="unit">m/s</span>' +
+            '</div>';
+          wrap.querySelector('.num-box').addEventListener('click', function () { openKeypad(fKey); });
+          grid.appendChild(wrap);
+        }
+
+        document.querySelectorAll('#paneMeas .num-box').forEach(function (box) {
+          box.classList.toggle('active', box.dataset.field === activeKeypadField);
+        });
+
+        const panel = $('resultPanel');
+        const judgeEl = $('judgeText');
+        panel.classList.remove('ok', 'ng');
+        if (ev.avgVel !== null) {
+          $('avgVelText').textContent = ev.avgVel.toFixed(2);
+          $('actualAirflowText').textContent = ev.actualAirflow;
+          if (ev.ratio !== null) {
+            $('ratioText').textContent = ev.ratio.toFixed(1);
+            panel.classList.add(ev.status);
+            judgeEl.style.display = 'inline-block';
+            judgeEl.textContent = ev.judgeLabel;
+          } else {
+            $('ratioText').textContent = '--';
+            judgeEl.style.display = 'none';
+          }
+        } else {
+          $('avgVelText').textContent = '--';
+          $('actualAirflowText').textContent = '--';
+          $('ratioText').textContent = '--';
+          judgeEl.style.display = 'none';
+        }
+      }
+
+      // ==================== 2. 図面タブ描画 ====================
+      let loadedPlanUrl = '';
+      function renderPlanTab() {
+        const folder = getCurrentFolder();
+        if (!folder) return;
+
+        document.querySelectorAll('.mode-btn').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.mode === planMode);
+        });
+
+        // 未配置リストバー
+        const unplaced = folder.outlets.filter(function (o) { return typeof o.posX !== 'number' || typeof o.posY !== 'number'; });
+        const unBar = $('unplacedBar');
+        const unSel = $('unplacedSelect');
+        if (planMode === 'place') {
+          unBar.classList.add('show');
+          const prevVal = unSel.value;
+          unSel.innerHTML = '';
+          if (unplaced.length === 0) {
+            const op = document.createElement('option');
+            op.value = '';
+            op.textContent = '未配置の制気口はありません';
+            unSel.appendChild(op);
+          } else {
+            unplaced.forEach(function (o) {
+              const op = document.createElement('option');
+              op.value = o.id;
+              op.textContent = '番号 ' + o.number + (o.system ? ' [' + o.system + ']' : '') + (o.roomName ? ' ' + o.roomName : '');
+              unSel.appendChild(op);
+            });
+            if (prevVal && unplaced.some(function (x) { return x.id === prevVal; })) {
+              unSel.value = prevVal;
+            }
+          }
+        } else {
+          unBar.classList.remove('show');
+        }
+
+        const hasPlan = Boolean(folder.planDataUrl);
+        $('planEmpty').style.display = hasPlan ? 'none' : 'flex';
+        $('planStage').style.display = hasPlan ? 'block' : 'none';
+        $('btnClearPlan').style.display = hasPlan ? 'inline-flex' : 'none';
+        $('btnOpenExportPlan').style.display = hasPlan ? 'inline-flex' : 'none';
+
+        if (!hasPlan) {
+          $('badgeEditBar').classList.remove('show');
+          return;
+        }
+
+        const img = $('planImg');
+        if (loadedPlanUrl !== folder.planDataUrl) {
+          loadedPlanUrl = folder.planDataUrl;
+          img.onload = function () {
+            folder.planWidth = img.naturalWidth || 900;
+            folder.planHeight = img.naturalHeight || 620;
+            fitPlanToViewport();
+            renderPlanBadges();
+          };
+          img.src = folder.planDataUrl;
+        } else {
+          renderPlanBadges();
+        }
+
+        // 位置調整時の選択バー
+        const selOut = folder.outlets.find(function (o) { return o.id === selectedPlanOutletId && typeof o.posX === 'number'; });
+        if (selOut && planMode === 'move') {
+          $('badgeEditBar').classList.add('show');
+          $('badgeEditLabel').textContent = '選択中: 番号 ' + selOut.number + (selOut.roomName ? ' (' + selOut.roomName + ')' : '');
+        } else {
+          $('badgeEditBar').classList.remove('show');
+        }
+      }
+
+      function renderPlanBadges() {
+        const folder = getCurrentFolder();
+        const img = $('planImg');
+        const layer = $('planBadgesLayer');
+        if (!folder || !img || !layer) return;
+        const w = img.naturalWidth || folder.planWidth || 900;
+        const h = img.naturalHeight || folder.planHeight || 620;
+        layer.innerHTML = '';
+
+        folder.outlets.forEach(function (o) {
+          if (typeof o.posX !== 'number' || typeof o.posY !== 'number') return;
+          const ev = evaluateOutlet(o);
+          const badge = document.createElement('div');
+          // 図面上の番号バッジは純粋な番号のみ表示
+          badge.className = 'num-badge' +
+            (ev.status === 'ok' ? ' ok' : (ev.status === 'ng' ? ' ng' : '')) +
+            (o.id === selectedPlanOutletId ? ' selected' : '');
+          badge.textContent = String(o.number);
+          badge.style.left = (o.posX * w) + 'px';
+          badge.style.top = (o.posY * h) + 'px';
+          badge.dataset.id = o.id;
+
+          badge.addEventListener('pointerdown', function (e) {
+            if (planMode === 'move') {
+              e.stopPropagation();
+              startBadgeDrag(e, o, w, h);
+            }
+          });
+
+          badge.addEventListener('click', function (e) {
+            e.stopPropagation();
+            selectedPlanOutletId = o.id;
+            state.currentOutletId = o.id;
+            if (planMode === 'select') {
+              switchTab('meas');
+            } else {
+              renderPlanTab();
+            }
+          });
+
+          layer.appendChild(badge);
+        });
+      }
+
+      function fitPlanToViewport() {
+        const vp = $('planViewport');
+        const img = $('planImg');
+        const folder = getCurrentFolder();
+        if (!vp || !img || !folder || !folder.planDataUrl) return;
+        const iw = img.naturalWidth || folder.planWidth || 900;
+        const ih = img.naturalHeight || folder.planHeight || 620;
+        const vw = vp.clientWidth || 360;
+        const vh = vp.clientHeight || 360;
+        const scale = Math.min((vw - 16) / iw, (vh - 16) / ih, 1.5);
+        viewScale = Math.max(0.15, scale);
+        viewX = (vw - iw * viewScale) / 2;
+        viewY = (vh - ih * viewScale) / 2;
+        applyPlanTransform();
+      }
+
+      function applyPlanTransform() {
+        const st = $('planStage');
+        if (st) {
+          st.style.transform = 'translate(' + viewX + 'px,' + viewY + 'px) scale(' + viewScale + ')';
+        }
+      }
+
+      function startBadgeDrag(e, outlet, imgW, imgH) {
+        selectedPlanOutletId = outlet.id;
+        state.currentOutletId = outlet.id;
+        const startClientX = e.clientX;
+        const startClientY = e.clientY;
+        const origX = outlet.posX;
+        const origY = outlet.posY;
+
+        function onMove(ev) {
+          const dx = (ev.clientX - startClientX) / (viewScale * imgW);
+          const dy = (ev.clientY - startClientY) / (viewScale * imgH);
+          outlet.posX = Math.max(0.02, Math.min(0.98, origX + dx));
+          outlet.posY = Math.max(0.02, Math.min(0.98, origY + dy));
+          renderPlanBadges();
+        }
+        function onUp() {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          persistState();
+          renderPlanTab();
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      }
+
+      function setupViewportGestures() {
+        const vp = $('planViewport');
+        if (!vp) return;
+        const pointers = new Map();
+        let startPanX = 0, startPanY = 0, baseViewX = 0, baseViewY = 0;
+        let movedDistance = 0;
+        let pinchStartDist = 0, pinchStartScale = 1, pinchMidX = 0, pinchMidY = 0;
+
+        vp.addEventListener('pointerdown', function (e) {
+          if (e.target.closest('.zoom-controls') || e.target.closest('.num-badge')) return;
+          vp.setPointerCapture(e.pointerId);
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.size === 1) {
+            startPanX = e.clientX;
+            startPanY = e.clientY;
+            baseViewX = viewX;
+            baseViewY = viewY;
+            movedDistance = 0;
+          } else if (pointers.size === 2) {
+            const pts = Array.from(pointers.values());
+            pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            pinchStartScale = viewScale;
+            const rect = vp.getBoundingClientRect();
+            pinchMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
+            pinchMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
+            movedDistance = 99;
+          }
+        });
+
+        vp.addEventListener('pointermove', function (e) {
+          if (!pointers.has(e.pointerId)) return;
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.size === 1) {
+            const dx = e.clientX - startPanX;
+            const dy = e.clientY - startPanY;
+            movedDistance = Math.max(movedDistance, Math.hypot(dx, dy));
+            if (movedDistance > 5) {
+              viewX = baseViewX + dx;
+              viewY = baseViewY + dy;
+              applyPlanTransform();
+            }
+          } else if (pointers.size === 2) {
+            const pts = Array.from(pointers.values());
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (pinchStartDist > 10) {
+              const newScale = Math.max(0.15, Math.min(5, pinchStartScale * (dist / pinchStartDist)));
+              viewX = pinchMidX - ((pinchMidX - viewX) / viewScale) * newScale;
+              viewY = pinchMidY - ((pinchMidY - viewY) / viewScale) * newScale;
+              viewScale = newScale;
+              applyPlanTransform();
+            }
+          }
+        });
+
+        function endPointer(e) {
+          if (!pointers.has(e.pointerId)) return;
+          pointers.delete(e.pointerId);
+          if (pointers.size === 0 && movedDistance <= 6) {
+            handlePlanTap(e.clientX, e.clientY);
+          }
+        }
+        vp.addEventListener('pointerup', endPointer);
+        vp.addEventListener('pointercancel', function (e) { pointers.delete(e.pointerId); });
+
+        vp.addEventListener('wheel', function (e) {
+          e.preventDefault();
+          const rect = vp.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const factor = e.deltaY < 0 ? 1.15 : 0.87;
+          const next = Math.max(0.15, Math.min(5, viewScale * factor));
+          viewX = mx - ((mx - viewX) / viewScale) * next;
+          viewY = my - ((my - viewY) / viewScale) * next;
+          viewScale = next;
+          applyPlanTransform();
+        }, { passive: false });
+      }
+
+      function handlePlanTap(clientX, clientY) {
+        const folder = getCurrentFolder();
+        if (!folder || !folder.planDataUrl) return;
+        if (planMode !== 'add' && planMode !== 'place') return;
+
+        const vp = $('planViewport');
+        const img = $('planImg');
+        const rect = vp.getBoundingClientRect();
+        const iw = img.naturalWidth || folder.planWidth || 900;
+        const ih = img.naturalHeight || folder.planHeight || 620;
+        const ix = (clientX - rect.left - viewX) / viewScale;
+        const iy = (clientY - rect.top - viewY) / viewScale;
+        if (ix < 0 || iy < 0 || ix > iw || iy > ih) return;
+
+        const normX = Math.max(0.01, Math.min(0.99, ix / iw));
+        const normY = Math.max(0.01, Math.min(0.99, iy / ih));
+
+        if (planMode === 'add') {
+          const nextNum = getNextAvailableNumber(folder);
+          const prevOut = getCurrentOutlet();
+          const newOut = createDefaultOutlet(nextNum, prevOut ? prevOut.roomName : '', prevOut ? prevOut.system : '', prevOut ? prevOut.designAirflow : '', normX, normY);
+          if (prevOut) {
+            newOut.shape = prevOut.shape;
+            newOut.rectSideA = prevOut.rectSideA;
+            newOut.rectSideB = prevOut.rectSideB;
+            newOut.rectSideBManual = prevOut.rectSideBManual;
+            newOut.roundDia = prevOut.roundDia;
+          }
+          folder.outlets.push(newOut);
+          state.currentOutletId = newOut.id;
+          selectedPlanOutletId = newOut.id;
+          persistState();
+          renderAll();
+          showToast('番号 ' + nextNum + ' を図面とリストに追加しました');
+        } else if (planMode === 'place') {
+          const targetId = $('unplacedSelect').value;
+          const target = folder.outlets.find(function (o) { return o.id === targetId; });
+          if (!target) {
+            showToast('未配置の制気口がありません');
+            return;
+          }
+          target.posX = normX;
+          target.posY = normY;
+          state.currentOutletId = target.id;
+          selectedPlanOutletId = target.id;
+          persistState();
+          renderAll();
+          showToast('番号 ' + target.number + ' を配置しました');
+        }
+      }
+
+      // ==================== 3. リストタブ描画 ====================
+      function renderListTab() {
+        const folder = getCurrentFolder();
+        const box = $('outletListContainer');
+        if (!folder || !box) return;
+        box.innerHTML = '';
+
+        if (!folder.outlets || folder.outlets.length === 0) {
+          box.innerHTML = '<div class="card" style="text-align:center;color:var(--sub);padding:22px;">このフォルダには制気口がありません。「制気口追加」または「インポート」から登録してください。</div>';
+          return;
+        }
+
+        folder.outlets.forEach(function (o, idx) {
+          const ev = evaluateOutlet(o);
+          const card = document.createElement('div');
+          card.className = 'list-item' + (o.id === state.currentOutletId ? ' current' : '');
+
+          const sizeLabel = o.shape === 'rect' ? (o.rectSideA + '×' + o.rectSideB) : ('φ' + o.roundDia);
+          const statusClass = ev.status === 'ok' ? 'ok' : (ev.status === 'ng' ? 'ng' : '');
+          const actualStr = ev.actualAirflow !== null ? (ev.actualAirflow + ' m³/h (' + (ev.ratio !== null ? ev.ratio.toFixed(1) + '%' : '--') + ')') : '未測定';
+          const placed = typeof o.posX === 'number' && typeof o.posY === 'number';
+
+          card.innerHTML =
+            '<div class="list-row-top">' +
+              '<div class="order-btns">' +
+                '<button type="button" class="order-btn" data-up="' + idx + '" ' + (idx === 0 ? 'disabled' : '') + '><svg class="icon icon-sm"><use href="#ic-chev-up"/></svg></button>' +
+                '<button type="button" class="order-btn" data-down="' + idx + '" ' + (idx === folder.outlets.length - 1 ? 'disabled' : '') + '><svg class="icon icon-sm"><use href="#ic-chev-down"/></svg></button>' +
+              '</div>' +
+              '<select class="inline-select" data-sys="' + o.id + '">' +
+                '<option value=""' + (o.system === '' ? ' selected' : '') + '></option>' +
+                '<option value="OA"' + (o.system === 'OA' ? ' selected' : '') + '>OA</option>' +
+                '<option value="SA"' + (o.system === 'SA' ? ' selected' : '') + '>SA</option>' +
+                '<option value="RA"' + (o.system === 'RA' ? ' selected' : '') + '>RA</option>' +
+                '<option value="EA"' + (o.system === 'EA' ? ' selected' : '') + '>EA</option>' +
+              '</select>' +
+              '<input type="text" inputmode="numeric" class="inline-input" data-num="' + o.id + '" value="' + escapeAttr(o.number) + '" title="番号">' +
+              '<input type="text" class="inline-input" data-room="' + o.id + '" value="' + escapeAttr(o.roomName) + '" placeholder="部屋名">' +
+            '</div>' +
+            '<div style="margin-bottom:5px;">' +
+              '<input type="text" class="inline-input" style="font-weight:500;font-size:12px;height:29px;" data-memo="' + o.id + '" value="' + escapeAttr(o.memo || '') + '" placeholder="メモを入力">' +
+            '</div>' +
+            '<div class="list-meta">' +
+              '<span>' + sizeLabel + ' / ' + ev.area.toFixed(4) + 'm² / 設計:' + (o.designAirflow || '--') + '</span>' +
+              '<span class="status-chip ' + statusClass + '">' + actualStr + ' [' + ev.judgeLabel + ']</span>' +
+            '</div>' +
+            '<div class="list-actions">' +
+              '<div style="display:flex;gap:5px;">' +
+                '<button type="button" class="btn btn-theme" style="height:30px;padding:0 9px;" data-jump-meas="' + o.id + '">測定へ</button>' +
+                '<button type="button" class="btn" style="height:30px;padding:0 9px;" data-jump-plan="' + o.id + '">' + (placed ? '図面確認' : '図面へ配置') + '</button>' +
+              '</div>' +
+              '<button type="button" class="btn btn-danger-outline btn-icon-only" style="height:30px;width:30px;" data-del-out="' + o.id + '" title="削除">' +
+                '<svg class="icon icon-sm"><use href="#ic-trash"/></svg>' +
+              '</button>' +
+            '</div>';
+
+          // 並び替え
+          const upBtn = card.querySelector('[data-up]');
+          const dnBtn = card.querySelector('[data-down]');
+          if (upBtn) upBtn.addEventListener('click', function () {
+            if (idx > 0) {
+              const tmp = folder.outlets[idx - 1];
+              folder.outlets[idx - 1] = folder.outlets[idx];
+              folder.outlets[idx] = tmp;
+              persistState();
+              renderAll();
+            }
+          });
+          if (dnBtn) dnBtn.addEventListener('click', function () {
+            if (idx < folder.outlets.length - 1) {
+              const tmp = folder.outlets[idx + 1];
+              folder.outlets[idx + 1] = folder.outlets[idx];
+              folder.outlets[idx] = tmp;
+              persistState();
+              renderAll();
+            }
+          });
+
+          // インライン編集（系統・純粋番号・部屋名・メモ）
+          card.querySelector('[data-sys]').addEventListener('change', function (e) {
+            o.system = e.target.value;
+            persistState();
+            if (o.id === state.currentOutletId) renderMeasTab();
+          });
+
+          card.querySelector('[data-num]').addEventListener('change', function (e) {
+            const cleaned = String(e.target.value || '').replace(/[^\d]/g, '');
+            const normalized = cleaned ? String(parseInt(cleaned, 10)) : '';
+            if (!normalized) {
+              e.target.value = o.number;
+              showToast('番号は1以上の数字を入力してください');
+              return;
+            }
+            if (isDuplicateNumberInFolder(folder, normalized, o.id)) {
+              e.target.value = o.number;
+              showToast('同じフォルダ内で番号 ' + normalized + ' は既に使用されています');
+              return;
+            }
+            o.number = normalized;
+            e.target.value = normalized;
+            persistState();
+            renderPlanBadges();
+            if (o.id === state.currentOutletId) renderMeasTab();
+          });
+
+          card.querySelector('[data-room]').addEventListener('input', function (e) {
+            o.roomName = e.target.value;
+            persistState();
+          });
+
+          card.querySelector('[data-memo]').addEventListener('input', function (e) {
+            o.memo = e.target.value;
+            persistState();
+          });
+
+          card.querySelector('[data-jump-meas]').addEventListener('click', function () {
+            state.currentOutletId = o.id;
+            switchTab('meas');
+          });
+
+          card.querySelector('[data-jump-plan]').addEventListener('click', function () {
+            state.currentOutletId = o.id;
+            selectedPlanOutletId = o.id;
+            if (placed) {
+              planMode = 'move';
+              switchTab('plan');
+            } else {
+              planMode = 'place';
+              switchTab('plan');
+              setTimeout(function () {
+                if ($('unplacedSelect')) $('unplacedSelect').value = o.id;
+              }, 30);
+            }
+          });
+
+          card.querySelector('[data-del-out]').addEventListener('click', function () {
+            askConfirm(
+              '制気口の削除',
+              '番号 ' + o.number + (o.roomName ? ' (' + o.roomName + ')' : '') + ' を削除しますか？削除後はフォルダ内の番号が順番通りに自動で振り直されます。',
+              '削除する',
+              function () {
+                folder.outlets = folder.outlets.filter(function (x) { return x.id !== o.id; });
+                renumberFolderSequentially(folder);
+                ensureFolderHasOutlet(folder);
+                persistState();
+                renderAll();
+                showToast('削除して番号を振り直しました');
+              }
+            );
+          });
+
+          box.appendChild(card);
+        });
+      }
+
+      function escapeAttr(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderAll() {
+        populateFolderSelects();
+        renderMeasTab();
+        renderPlanTab();
+        renderListTab();
+      }
+
+      // ==================== 専用テンキー制御 ====================
+      const kpTitles = {
+        rectSideB: '横 もう一辺 (mm)',
+        openRate: '開口率 (%) [個別設定]',
+        effArea: '有効面積 (m²) [手入力]',
+        designAirflow: '設計風量 (m³/h)'
+      };
+
+      function openKeypad(field) {
+        activeKeypadField = field;
+        freshKeypadFocus = true;
+        const resetBtn = $('kpResetAuto');
+        if (field.startsWith('meas_')) {
+          const idx = parseInt(field.split('_')[1], 10);
+          $('kpTitle').textContent = '測定 ' + (idx + 1) + ' (m/s)';
+          resetBtn.style.display = 'none';
+        } else {
+          $('kpTitle').textContent = kpTitles[field] || '数値入力';
+          if (field === 'effArea') {
+            resetBtn.textContent = '自動計算に戻す';
+            resetBtn.style.display = 'inline-block';
+          } else if (field === 'openRate') {
+            resetBtn.textContent = '設定値に戻す';
+            resetBtn.style.display = 'inline-block';
+          } else if (field === 'rectSideB') {
+            resetBtn.textContent = '正方形に戻す';
+            resetBtn.style.display = 'inline-block';
+          } else {
+            resetBtn.style.display = 'none';
+          }
+        }
+        $('keypadSheet').classList.add('open');
+        renderMeasTab();
+      }
+
+      function closeKeypad() {
+        activeKeypadField = null;
+        $('keypadSheet').classList.remove('open');
+        renderMeasTab();
+      }
+
+      function getKeypadValue(outlet, field) {
+        if (field === 'rectSideB') return String(outlet.rectSideB || '');
+        if (field === 'openRate') return outlet.openRateOverride !== '' ? String(outlet.openRateOverride) : String(getOutletOpenRate(outlet));
+        if (field === 'effArea') return outlet.effAreaManual && outlet.effAreaOverride !== '' ? String(outlet.effAreaOverride) : calcAutoArea(outlet).toFixed(4);
+        if (field === 'designAirflow') return String(outlet.designAirflow || '');
+        if (field.startsWith('meas_')) {
+          const idx = parseInt(field.split('_')[1], 10);
+          return String(outlet.measurements[idx] || '');
+        }
+        return '';
+      }
+
+      function setKeypadValue(outlet, field, val) {
+        if (field === 'rectSideB') {
+          outlet.rectSideB = val;
+          outlet.rectSideBManual = true;
+          clearManualAreaOnSpecChange(outlet);
+        } else if (field === 'openRate') {
+          outlet.openRateOverride = val;
+          clearManualAreaOnSpecChange(outlet);
+        } else if (field === 'effArea') {
+          outlet.effAreaManual = true;
+          outlet.effAreaOverride = val;
+        } else if (field === 'designAirflow') {
+          outlet.designAirflow = val;
+        } else if (field.startsWith('meas_')) {
+          const idx = parseInt(field.split('_')[1], 10);
+          outlet.measurements[idx] = val;
+        }
+        persistState();
+        renderMeasTab();
+        renderPlanBadges();
+      }
+
+      function handleKeypadPress(key) {
+        const outlet = getCurrentOutlet();
+        if (!outlet || !activeKeypadField) return;
+
+        if (key === 'NEXT') {
+          if (activeKeypadField === 'designAirflow') {
+            openKeypad('meas_0');
+          } else if (activeKeypadField.startsWith('meas_')) {
+            const idx = parseInt(activeKeypadField.split('_')[1], 10);
+            if (idx + 1 < (outlet.pointCount || 4)) openKeypad('meas_' + (idx + 1));
+            else closeKeypad();
+          } else {
+            openKeypad('designAirflow');
+          }
+          return;
+        }
+
+        let cur = freshKeypadFocus ? '' : getKeypadValue(outlet, activeKeypadField);
+        if (key === 'CLR') {
+          cur = '';
+          freshKeypadFocus = false;
+        } else if (key === 'BS') {
+          cur = getKeypadValue(outlet, activeKeypadField).slice(0, -1);
+          freshKeypadFocus = false;
+        } else if (key === '.') {
+          if (freshKeypadFocus) cur = '0.';
+          else if (!cur.includes('.')) cur = (cur === '' ? '0' : cur) + '.';
+          freshKeypadFocus = false;
+        } else {
+          if (cur === '0' && key !== '.') cur = key;
+          else cur += key;
+          freshKeypadFocus = false;
+        }
+        if (cur.length > 8) return;
+        setKeypadValue(outlet, activeKeypadField, cur);
+      }
+
+      // ==================== 画像 / PDF 図面読み込み ====================
+      let pendingPdfDoc = null;
+
+      function loadPdfJsLibrary() {
+        return new Promise(function (resolve, reject) {
+          if (window.pdfjsLib) return resolve(window.pdfjsLib);
+          const s = document.createElement('script');
+          s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          s.onload = function () {
+            if (window.pdfjsLib) {
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+              resolve(window.pdfjsLib);
+            } else {
+              reject(new Error('PDF.js load failed'));
+            }
+          };
+          s.onerror = function () { reject(new Error('オフライン時は事前に一度オンラインで開くか画像ファイルをご利用ください')); };
+          document.head.appendChild(s);
+        });
+      }
+
+      async function handlePlanFileSelected(file) {
+        if (!file) return;
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (isPdf) {
+          try {
+            showToast('PDFを読み込み中...');
+            const pdfjs = await loadPdfJsLibrary();
+            const buf = await file.arrayBuffer();
+            const pdf = await pdfjs.getDocument({ data: buf }).promise;
+            if (pdf.numPages === 1) {
+              await renderPdfPageToFolder(pdf, 1);
+            } else {
+              pendingPdfDoc = pdf;
+              const sel = $('pdfPageSelect');
+              sel.innerHTML = '';
+              for (let p = 1; p <= pdf.numPages; p++) {
+                const op = document.createElement('option');
+                op.value = String(p);
+                op.textContent = p + ' ページ目 (全 ' + pdf.numPages + ' ページ)';
+                sel.appendChild(op);
+              }
+              $('pdfPageCountLabel').textContent = '全 ' + pdf.numPages + ' ページ中、図面として登録するページを選択:';
+              $('pdfPageModal').classList.add('open');
+            }
+          } catch (err) {
+            showToast(err && err.message ? err.message : 'PDFの読み込みに失敗しました');
+          }
+        } else {
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            normalizeImageDataUrl(ev.target.result, function (dataUrl, w, h) {
+              const folder = getCurrentFolder();
+              if (!folder) return;
+              folder.planDataUrl = dataUrl;
+              folder.planWidth = w;
+              folder.planHeight = h;
+              loadedPlanUrl = '';
+              persistState();
+              renderPlanTab();
+              showToast('図面を登録しました');
+            });
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+
+      async function renderPdfPageToFolder(pdf, pageNum) {
+        const page = await pdf.getPage(pageNum);
+        const baseVp = page.getViewport({ scale: 1 });
+        const targetMax = 2000;
+        const scale = Math.min(2.5, Math.max(1.2, targetMax / Math.max(baseVp.width, baseVp.height)));
+        const vp = page.getViewport({ scale: scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        const folder = getCurrentFolder();
+        if (folder) {
+          folder.planDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+          folder.planWidth = canvas.width;
+          folder.planHeight = canvas.height;
+          loadedPlanUrl = '';
+          persistState();
+          renderPlanTab();
+          showToast('PDF図面を登録しました');
+        }
+      }
+
+      function normalizeImageDataUrl(rawUrl, cb) {
+        const im = new Image();
+        im.onload = function () {
+          const maxDim = 2200;
+          let w = im.naturalWidth || 900;
+          let h = im.naturalHeight || 620;
+          if (Math.max(w, h) > maxDim) {
+            const r = maxDim / Math.max(w, h);
+            w = Math.round(w * r);
+            h = Math.round(h * r);
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(im, 0, 0, w, h);
+          cb(c.toDataURL('image/jpeg', 0.92), w, h);
+        };
+        im.src = rawUrl;
+      }
+
+      // ==================== 番号入り図面 合成出力（PNG ＆ 図面のみ単ページPDF直接生成） ====================
+      function buildSynthesizedPlanCanvas() {
+        return new Promise(function (resolve, reject) {
+          const folder = getCurrentFolder();
+          if (!folder || !folder.planDataUrl) return reject(new Error('図面がありません'));
+          const im = new Image();
+          im.onload = function () {
+            const w = im.naturalWidth || folder.planWidth || 1200;
+            const h = im.naturalHeight || folder.planHeight || 850;
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(im, 0, 0, w, h);
+
+            const baseR = Math.max(14, Math.round(Math.min(w, h) * 0.022));
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            folder.outlets.forEach(function (o) {
+              if (typeof o.posX !== 'number' || typeof o.posY !== 'number') return;
+              const ev = evaluateOutlet(o);
+              const cx = o.posX * w;
+              const cy = o.posY * h;
+              const label = String(o.number);
+              ctx.font = 'bold ' + Math.round(baseR * 1.05) + 'px sans-serif';
+              const tw = ctx.measureText(label).width;
+              const rx = Math.max(baseR, Math.round(tw / 2 + baseR * 0.55));
+              const ry = baseR;
+
+              // 影付き角丸カプセルバッジ描画
+              ctx.save();
+              ctx.shadowColor = 'rgba(15, 41, 48, 0.28)';
+              ctx.shadowBlur = Math.max(3, baseR * 0.25);
+              ctx.shadowOffsetY = Math.max(1, baseR * 0.1);
+
+              ctx.beginPath();
+              const x0 = cx - rx, y0 = cy - ry, bw = rx * 2, bh = ry * 2;
+              ctx.moveTo(x0 + ry, y0);
+              ctx.lineTo(x0 + bw - ry, y0);
+              ctx.quadraticCurveTo(x0 + bw, y0, x0 + bw, y0 + ry);
+              ctx.quadraticCurveTo(x0 + bw, y0 + bh, x0 + bw - ry, y0 + bh);
+              ctx.lineTo(x0 + ry, y0 + bh);
+              ctx.quadraticCurveTo(x0, y0 + bh, x0, y0 + ry);
+              ctx.quadraticCurveTo(x0, y0, x0 + ry, y0);
+              ctx.closePath();
+
+              if (ev.status === 'ok') {
+                ctx.fillStyle = '#16a34a';
+                ctx.strokeStyle = '#ffffff';
+              } else if (ev.status === 'ng') {
+                ctx.fillStyle = '#dc2626';
+                ctx.strokeStyle = '#ffffff';
+              } else {
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#257d84';
+              }
+              ctx.fill();
+              ctx.restore();
+
+              ctx.lineWidth = Math.max(2, baseR * 0.18);
+              ctx.strokeStyle = (ev.status === 'ok' || ev.status === 'ng') ? '#ffffff' : '#257d84';
+              ctx.stroke();
+
+              ctx.fillStyle = (ev.status === 'ok' || ev.status === 'ng') ? '#ffffff' : '#0f2930';
+              ctx.fillText(label, cx, cy + 1);
+            });
+
+            resolve(c);
+          };
+          im.onerror = function () { reject(new Error('図面画像の合成に失敗しました')); };
+          im.src = folder.planDataUrl;
+        });
+      }
+
+      // 純粋JSで図面画像1枚のみを余白ゼロの単ページPDFバイナリに変換
+      function canvasToSinglePagePdfBlob(canvas) {
+        const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+        const b64 = jpegDataUrl.split(',')[1];
+        const binStr = atob(b64);
+        const imgBytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
+
+        const imgW = canvas.width;
+        const imgH = canvas.height;
+        // PDFポイント換算（長辺841.89pt = A4長辺相当にフィットさせ、アスペクト比を図面と完全一致させる）
+        const scale = 841.89 / Math.max(imgW, imgH);
+        const ptW = (imgW * scale).toFixed(2);
+        const ptH = (imgH * scale).toFixed(2);
+
+        const chunks = [];
+        const offsets = [];
+        let byteLen = 0;
+        const enc = new TextEncoder();
+
+        function pushStr(s) {
+          const b = enc.encode(s);
+          chunks.push(b);
+          byteLen += b.length;
+        }
+        function pushBytes(b) {
+          chunks.push(b);
+          byteLen += b.length;
+        }
+        function markObj() {
+          offsets.push(byteLen);
+        }
+
+        pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+        // 1: Catalog
+        markObj();
+        pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        // 2: Pages
+        markObj();
+        pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+        // 3: Page (余白ゼロで図面サイズそのまま)
+        markObj();
+        pushStr('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + ptW + ' ' + ptH + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+
+        // 4: Image XObject
+        markObj();
+        pushStr('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + imgW + ' /Height ' + imgH + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + imgBytes.length + ' >>\nstream\n');
+        pushBytes(imgBytes);
+        pushStr('\nendstream\nendobj\n');
+
+        // 5: Page Content Stream
+        const contentStream = 'q\n' + ptW + ' 0 0 ' + ptH + ' 0 0 cm\n/Im0 Do\nQ\n';
+        const contentBytes = enc.encode(contentStream);
+        markObj();
+        pushStr('5 0 obj\n<< /Length ' + contentBytes.length + ' >>\nstream\n');
+        pushBytes(contentBytes);
+        pushStr('endstream\nendobj\n');
+
+        const xrefStart = byteLen;
+        pushStr('xref\n0 6\n0000000000 65535 f \n');
+        offsets.forEach(function (off) {
+          pushStr(String(off).padStart(10, '0') + ' 00000 n \n');
+        });
+        pushStr('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF');
+
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
+      function triggerDownloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      }
+
+      function getTodayYmd() {
+        const d = new Date();
+        return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+      }
+
+      // ==================== CSV 入出力 ====================
+      function exportCurrentFolderCsv() {
+        const folder = getCurrentFolder();
+        if (!folder || !folder.outlets || folder.outlets.length === 0) {
+          showToast('出力する制気口がありません');
+          return;
+        }
+        const headers = ['フォルダ名', '系統', '番号', '部屋名', '形状', '縦または径(mm)', '横(mm)', '開口率(%)', '有効面積(m2)', '設計風量(m3/h)', '目標風速(m/s)', '実測風速(m/s)', '平均風速(m/s)', '実測風量(m3/h)', '設計比(%)', '判定', 'メモ'];
+        const esc = function (v) { return '"' + String(v ?? '').replace(/"/g, '""') + '"'; };
+        const rows = folder.outlets.map(function (o) {
+          const ev = evaluateOutlet(o);
+          return [
+            folder.name,
+            o.system || '',
+            o.number,
+            o.roomName || '',
+            o.shape === 'rect' ? '角形' : '丸形',
+            o.shape === 'rect' ? o.rectSideA : o.roundDia,
+            o.shape === 'rect' ? o.rectSideB : '',
+            getOutletOpenRate(o),
+            ev.area.toFixed(4),
+            o.designAirflow || '',
+            ev.targetVel !== null ? ev.targetVel.toFixed(2) : '',
+            ev.validMeas.join(' / '),
+            ev.avgVel !== null ? ev.avgVel.toFixed(2) : '',
+            ev.actualAirflow !== null ? ev.actualAirflow : '',
+            ev.ratio !== null ? ev.ratio.toFixed(1) : '',
+            ev.judgeLabel,
+            o.memo || ''
+          ].map(esc).join(',');
+        });
+        const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+        triggerDownloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'KazeLog_' + folder.name + '_' + getTodayYmd() + '.csv');
+        showToast('CSVを出力しました');
+      }
+
+      function downloadCsvTemplate() {
+        const headers = ['系統', '番号', '部屋名', '形状', '縦または径(mm)', '横(mm)', '設計風量(m3/h)', 'メモ'];
+        const sample = [
+          ['SA', '1', '会議室A', '角形', '300', '300', '300', ''],
+          ['SA', '2', '執務室', '角形', '350', '350', '450', ''],
+          ['EA', '3', '給湯室', '丸形', '200', '', '180', '']
+        ];
+        const esc = function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; };
+        const csv = '\uFEFF' + [headers.map(esc).join(','), ...sample.map(function (r) { return r.map(esc).join(','); })].join('\r\n');
+        triggerDownloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'KazeLog_インポートひな形.csv');
+      }
+
+      function parseCsvText(text) {
+        const rows = [];
+        let cur = '', row = [], inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+            else if (ch === '"') inQuotes = false;
+            else cur += ch;
+          } else {
+            if (ch === '"') inQuotes = true;
+            else if (ch === ',') { row.push(cur); cur = ''; }
+            else if (ch === '\n' || ch === '\r') {
+              if (ch === '\r' && text[i + 1] === '\n') i++;
+              row.push(cur);
+              if (row.some(function (c) { return c.trim() !== ''; })) rows.push(row);
+              row = []; cur = '';
+            } else cur += ch;
+          }
+        }
+        row.push(cur);
+        if (row.some(function (c) { return c.trim() !== ''; })) rows.push(row);
+        return rows;
+      }
+
+      async function executeCsvImport() {
+        const fileIn = $('csvFileInput');
+        const file = fileIn && fileIn.files ? fileIn.files[0] : null;
+        if (!file) {
+          showToast('CSVファイルを選択してください');
+          return;
+        }
+        const buf = await file.arrayBuffer();
+        let text = new TextDecoder('utf-8').decode(buf);
+        if (text.includes('\uFFFD')) {
+          try { text = new TextDecoder('shift-jis').decode(buf); } catch (e) {}
+        }
+        const rows = parseCsvText(text.replace(/^\uFEFF/, ''));
+        if (rows.length < 2) {
+          showToast('有効なデータ行が見つかりません');
+          return;
+        }
+
+        let targetFolder = null;
+        if ($('importTargetMode').value === 'new') {
+          const newName = ($('importNewFolderName').value || '').trim() || ('インポート_' + getTodayYmd());
+          targetFolder = { id: uid(), name: newName, planDataUrl: '', planWidth: 900, planHeight: 620, outlets: [] };
+          state.folders.push(targetFolder);
+        } else {
+          const fId = $('importFolderSelect').value;
+          targetFolder = state.folders.find(function (f) { return f.id === fId; }) || getCurrentFolder();
+        }
+
+        const hdr = rows[0].map(function (h) { return h.trim(); });
+        const findCol = function (keys) {
+          return hdr.findIndex(function (h) { return keys.some(function (k) { return h.includes(k); }); });
+        };
+        const cSys = findCol(['系統']);
+        const cNum = findCol(['番号', '制気口番号', 'No']);
+        const cRoom = findCol(['部屋', 'エリア']);
+        const cShape = findCol(['形状']);
+        const cSizeA = findCol(['縦', '径', '寸法']);
+        const cSizeB = findCol(['横']);
+        const cDesign = findCol(['設計風量', '必要風量']);
+        const cMemo = findCol(['メモ', '備考']);
+
+        let added = 0;
+        for (let r = 1; r < rows.length; r++) {
+          const cols = rows[r];
+          const parsed = parseSysAndPureNumber(cSys >= 0 ? cols[cSys] : '', cNum >= 0 ? cols[cNum] : '');
+          let num = parsed.number;
+          if (!num || isDuplicateNumberInFolder(targetFolder, num, null)) {
+            num = getNextAvailableNumber(targetFolder);
+          }
+          const room = cRoom >= 0 ? (cols[cRoom] || '').trim() : '';
+          const design = cDesign >= 0 ? String(cols[cDesign] || '').replace(/[^\d.]/g, '') : '';
+          const out = createDefaultOutlet(num, room, parsed.system, design, null, null);
+          if (cShape >= 0 && /丸|φ|round/i.test(cols[cShape] || '')) out.shape = 'round';
+          if (cSizeA >= 0) {
+            const vA = parseInt(String(cols[cSizeA] || '').replace(/[^\d]/g, ''), 10);
+            if (!isNaN(vA) && vA > 0) {
+              if (out.shape === 'round') out.roundDia = vA;
+              else { out.rectSideA = vA; out.rectSideB = vA; }
+            }
+          }
+          if (cSizeB >= 0 && out.shape === 'rect') {
+            const vB = parseInt(String(cols[cSizeB] || '').replace(/[^\d]/g, ''), 10);
+            if (!isNaN(vB) && vB > 0) {
+              out.rectSideB = vB;
+              out.rectSideBManual = vB !== out.rectSideA;
+            }
+          }
+          if (cMemo >= 0) out.memo = (cols[cMemo] || '').trim();
+          targetFolder.outlets.push(out);
+          added++;
+        }
+
+        state.currentFolderId = targetFolder.id;
+        ensureFolderHasOutlet(targetFolder);
+        fileIn.value = '';
+        $('importModal').classList.remove('open');
+        persistState();
+        renderAll();
+        showToast(added + ' 件を「' + targetFolder.name + '」に取り込みました');
+      }
+
+      // ==================== イベントバインド ====================
+      function bindEvents() {
+        // タブ切替
+        on('tabBtnMeas', 'click', function () { switchTab('meas'); });
+        on('tabBtnPlan', 'click', function () { switchTab('plan'); });
+        on('tabBtnList', 'click', function () { switchTab('list'); });
+
+        // フォルダ切替（全タブ同期）
+        function handleFolderSwitch(newFolderId) {
+          state.currentFolderId = newFolderId;
+          const folder = getCurrentFolder();
+          ensureFolderHasOutlet(folder);
+          selectedPlanOutletId = null;
+          loadedPlanUrl = '';
+          viewScale = 1; viewX = 0; viewY = 0;
+          persistState();
+          renderAll();
+        }
+        on('measFolderSelect', 'change', function (e) { handleFolderSwitch(e.target.value); });
+        on('planFolderSelect', 'change', function (e) { handleFolderSwitch(e.target.value); });
+        on('listFolderSelect', 'change', function (e) { handleFolderSwitch(e.target.value); });
+
+        // 測定タブ：制気口切替・前後移動・新規追加
+        on('measOutletSelect', 'change', function (e) {
+          state.currentOutletId = e.target.value;
+          closeKeypad();
+          persistState();
+          renderMeasTab();
+        });
+        on('btnPrevOutlet', 'click', function () {
+          const f = getCurrentFolder();
+          const idx = f.outlets.findIndex(function (x) { return x.id === state.currentOutletId; });
+          if (idx > 0) {
+            state.currentOutletId = f.outlets[idx - 1].id;
+            closeKeypad();
+            persistState();
+            renderMeasTab();
+          }
+        });
+        on('btnNextOutlet', 'click', function () {
+          const f = getCurrentFolder();
+          const idx = f.outlets.findIndex(function (x) { return x.id === state.currentOutletId; });
+          if (idx >= 0 && idx + 1 < f.outlets.length) {
+            state.currentOutletId = f.outlets[idx + 1].id;
+            closeKeypad();
+            persistState();
+            renderMeasTab();
+          }
+        });
+        on('btnNewOutletFromMeas', 'click', function () {
+          const f = getCurrentFolder();
+          const prev = getCurrentOutlet();
+          const nextNum = getNextAvailableNumber(f);
+          const o = createDefaultOutlet(nextNum, prev ? prev.roomName : '', prev ? prev.system : '', prev ? prev.designAirflow : '', null, null);
+          if (prev) {
+            o.shape = prev.shape;
+            o.rectSideA = prev.rectSideA;
+            o.rectSideB = prev.rectSideB;
+            o.rectSideBManual = prev.rectSideBManual;
+            o.roundDia = prev.roundDia;
+          }
+          f.outlets.push(o);
+          state.currentOutletId = o.id;
+          closeKeypad();
+          persistState();
+          renderAll();
+          showToast('番号 ' + nextNum + ' を新規追加しました');
+        });
+
+        // 測定タブ：部屋名・系統・純粋番号・メモ（リアルタイム自動保存）
+        on('measRoomName', 'input', function (e) {
+          const o = getCurrentOutlet();
+          if (o) { o.roomName = e.target.value; persistState(); }
+        });
+        on('measSystem', 'change', function (e) {
+          const o = getCurrentOutlet();
+          if (o) { o.system = e.target.value; persistState(); renderMeasTab(); }
+        });
+        on('measNumber', 'change', function (e) {
+          const f = getCurrentFolder();
+          const o = getCurrentOutlet();
+          if (!f || !o) return;
+          const cleaned = String(e.target.value || '').replace(/[^\d]/g, '');
+          const normalized = cleaned ? String(parseInt(cleaned, 10)) : '';
+          if (!normalized) {
+            e.target.value = o.number;
+            showToast('番号は1以上の数字を入力してください');
+            return;
+          }
+          if (isDuplicateNumberInFolder(f, normalized, o.id)) {
+            e.target.value = o.number;
+            showToast('このフォルダ内で番号 ' + normalized + ' は既に使用されています');
+            return;
+          }
+          o.number = normalized;
+          e.target.value = normalized;
+          persistState();
+          renderAll();
+        });
+        on('measMemo', 'input', function (e) {
+          const o = getCurrentOutlet();
+          if (o) { o.memo = e.target.value; persistState(); }
+        });
+
+        // 形状・寸法変更（有効面積手入力を自動解除して再計算）
+        on('btnShapeRect', 'click', function () {
+          const o = getCurrentOutlet();
+          if (o && o.shape !== 'rect') {
+            o.shape = 'rect';
+            clearManualAreaOnSpecChange(o);
+            persistState();
+            renderMeasTab();
+          }
+        });
+        on('btnShapeRound', 'click', function () {
+          const o = getCurrentOutlet();
+          if (o && o.shape !== 'round') {
+            o.shape = 'round';
+            clearManualAreaOnSpecChange(o);
+            persistState();
+            renderMeasTab();
+          }
+        });
+        on('rectSideA', 'change', function (e) {
+          const o = getCurrentOutlet();
+          if (!o) return;
+          o.rectSideA = parseInt(e.target.value, 10);
+          if (!o.rectSideBManual) o.rectSideB = o.rectSideA;
+          clearManualAreaOnSpecChange(o);
+          persistState();
+          renderMeasTab();
+        });
+        on('roundDia', 'change', function (e) {
+          const o = getCurrentOutlet();
+          if (!o) return;
+          o.roundDia = parseInt(e.target.value, 10);
+          clearManualAreaOnSpecChange(o);
+          persistState();
+          renderMeasTab();
+        });
+
+        // テンキー起動ボックス
+        on('boxRectSideB', 'click', function () { openKeypad('rectSideB'); });
+        on('boxOpenRateRect', 'click', function () { openKeypad('openRate'); });
+        on('boxOpenRateRound', 'click', function () { openKeypad('openRate'); });
+        on('boxEffArea', 'click', function () { openKeypad('effArea'); });
+        on('boxDesignAirflow', 'click', function () { openKeypad('designAirflow'); });
+
+        document.querySelectorAll('.kp-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () { handleKeypadPress(btn.dataset.key); });
+        });
+        on('kpClose', 'click', closeKeypad);
+        on('kpResetAuto', 'click', function () {
+          const o = getCurrentOutlet();
+          if (!o) return;
+          if (activeKeypadField === 'effArea') {
+            o.effAreaManual = false;
+            o.effAreaOverride = '';
+          } else if (activeKeypadField === 'openRate') {
+            o.openRateOverride = '';
+            clearManualAreaOnSpecChange(o);
+          } else if (activeKeypadField === 'rectSideB') {
+            o.rectSideBManual = false;
+            o.rectSideB = o.rectSideA;
+            clearManualAreaOnSpecChange(o);
+          }
+          persistState();
+          closeKeypad();
+        });
+
+        // 測定点追加・減らす
+        on('btnAddPoint', 'click', function () {
+          const o = getCurrentOutlet();
+          if (o && (o.pointCount || 4) < 8) {
+            o.pointCount = (o.pointCount || 4) + 1;
+            o.measurements.push('');
+            persistState();
+            renderMeasTab();
+          }
+        });
+        on('btnRemovePoint', 'click', function () {
+          const o = getCurrentOutlet();
+          if (o && (o.pointCount || 4) > 1) {
+            o.pointCount = (o.pointCount || 4) - 1;
+            persistState();
+            renderMeasTab();
+          }
+        });
+
+        // 末尾ボタン：実測値クリア（測定タブのみ）＆ 設定（全タブ）
+        on('btnClearMeasBottom', 'click', function () {
+          const o = getCurrentOutlet();
+          if (!o) return;
+          closeKeypad();
+          askConfirm(
+            '実測値のクリア',
+            '番号 ' + o.number + (o.roomName ? ' (' + o.roomName + ')' : '') + ' の実測風速データをすべてクリアしますか？',
+            'クリアする',
+            function () {
+              o.measurements = Array(o.pointCount || 4).fill('');
+              persistState();
+              renderAll();
+              showToast('実測値をクリアしました');
+            }
+          );
+        });
+
+        function openSettingsModal() {
+          closeKeypad();
+          $('setDefOpenRate').value = state.settings.defaultOpenRate;
+          $('setMinPass').value = state.settings.minPassRatio;
+          $('setMaxPass').value = state.settings.maxPassRatio;
+          $('settingsModal').classList.add('open');
+        }
+        on('btnSettingsMeas', 'click', openSettingsModal);
+        on('btnSettingsPlan', 'click', openSettingsModal);
+        on('btnSettingsList', 'click', openSettingsModal);
+        on('btnCloseSettings', 'click', function () { $('settingsModal').classList.remove('open'); });
+        on('btnSaveSettings', 'click', function () {
+          const prevRate = state.settings.defaultOpenRate;
+          state.settings.defaultOpenRate = parseFloat($('setDefOpenRate').value) || 70;
+          state.settings.minPassRatio = parseFloat($('setMinPass').value) || 100;
+          const mv = $('setMaxPass').value;
+          state.settings.maxPassRatio = mv !== '' ? parseFloat(mv) : '';
+          if (prevRate !== state.settings.defaultOpenRate) {
+            state.folders.forEach(function (f) {
+              f.outlets.forEach(function (o) {
+                if (o.openRateOverride === '') clearManualAreaOnSpecChange(o);
+              });
+            });
+          }
+          $('settingsModal').classList.remove('open');
+          persistState();
+          renderAll();
+          showToast('設定を反映しました');
+        });
+
+        on('btnClearFolderOutlets', 'click', function () {
+          const f = getCurrentFolder();
+          if (!f) return;
+          askConfirm(
+            'フォルダ内リストの全消去',
+            'フォルダ「' + f.name + '」のすべての制気口データを消去しますか？（図面画像は残ります）',
+            '全消去する',
+            function () {
+              f.outlets = [];
+              ensureFolderHasOutlet(f);
+              $('settingsModal').classList.remove('open');
+              persistState();
+              renderAll();
+              showToast('リストを消去しました');
+            }
+          );
+        });
+
+        on('btnResetAllApp', 'click', function () {
+          askConfirm(
+            'アプリの完全初期化',
+            'すべてのフォルダ・登録図面・制気口リスト・設定を初期状態に戻します。本当によろしいですか？',
+            '完全初期化',
+            function () {
+              state = createInitialState();
+              loadedPlanUrl = '';
+              $('settingsModal').classList.remove('open');
+              persistState();
+              renderAll();
+              showToast('初期化しました');
+            }
+          );
+        });
+
+        // 図面タブ操作
+        document.querySelectorAll('.mode-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            planMode = b.dataset.mode;
+            renderPlanTab();
+          });
+        });
+
+        on('btnUploadPlan', 'click', function () {
+          const f = getCurrentFolder();
+          if (f && f.planDataUrl) {
+            askConfirm(
+              '図面の差し替え',
+              'すでに図面が登録されています。新しい図面に差し替えますか？（配置済みの番号位置は維持されます）',
+              '差し替える',
+              function () { $('planFileInput').click(); }
+            );
+          } else {
+            $('planFileInput').click();
+          }
+        });
+        on('planFileInput', 'change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (file) handlePlanFileSelected(file);
+          e.target.value = '';
+        });
+
+        on('btnClearPlan', 'click', function () {
+          const f = getCurrentFolder();
+          if (!f || !f.planDataUrl) return;
+          askConfirm(
+            '図面の消去',
+            'フォルダ「' + f.name + '」の図面画像を消去しますか？（制気口リストのデータは消えません）',
+            '図面を消去',
+            function () {
+              f.planDataUrl = '';
+              loadedPlanUrl = '';
+              persistState();
+              renderPlanTab();
+              showToast('図面を消去しました');
+            }
+          );
+        });
+
+        on('btnClosePdfPage', 'click', function () {
+          pendingPdfDoc = null;
+          $('pdfPageModal').classList.remove('open');
+        });
+        on('btnConfirmPdfPage', 'click', async function () {
+          if (!pendingPdfDoc) return;
+          const p = parseInt($('pdfPageSelect').value, 10) || 1;
+          const doc = pendingPdfDoc;
+          pendingPdfDoc = null;
+          $('pdfPageModal').classList.remove('open');
+          await renderPdfPageToFolder(doc, p);
+        });
+
+        on('btnZoomIn', 'click', function () {
+          viewScale = Math.min(5, viewScale * 1.25);
+          applyPlanTransform();
+        });
+        on('btnZoomOut', 'click', function () {
+          viewScale = Math.max(0.15, viewScale * 0.8);
+          applyPlanTransform();
+        });
+        on('btnZoomFit', 'click', fitPlanToViewport);
+
+        on('btnJumpMeasFromPlan', 'click', function () {
+          if (selectedPlanOutletId) {
+            state.currentOutletId = selectedPlanOutletId;
+            switchTab('meas');
+          }
+        });
+        on('btnUnplaceBadge', 'click', function () {
+          const f = getCurrentFolder();
+          const o = f && f.outlets.find(function (x) { return x.id === selectedPlanOutletId; });
+          if (!o) return;
+          askConfirm(
+            '図面からの配置解除',
+            '番号 ' + o.number + ' を図面上から外しますか？（リストのデータは残ります）',
+            '配置解除',
+            function () {
+              o.posX = null;
+              o.posY = null;
+              selectedPlanOutletId = null;
+              persistState();
+              renderAll();
+              showToast('配置を解除しました');
+            }
+          );
+        });
+
+        // 図面出力（PNG / 単ページPDF）
+        on('btnOpenExportPlan', 'click', function () {
+          const f = getCurrentFolder();
+          if (!f || !f.planDataUrl) { showToast('図面が登録されていません'); return; }
+          $('exportPlanModal').classList.add('open');
+        });
+        on('btnCloseExportPlan', 'click', function () { $('exportPlanModal').classList.remove('open'); });
+        on('btnExportPlanPng', 'click', async function () {
+          try {
+            const f = getCurrentFolder();
+            const c = await buildSynthesizedPlanCanvas();
+            c.toBlob(function (blob) {
+              if (blob) triggerDownloadBlob(blob, 'KazeLog_図面_' + f.name + '_' + getTodayYmd() + '.png');
+              $('exportPlanModal').classList.remove('open');
+              showToast('PNG図面を保存しました');
+            }, 'image/png');
+          } catch (e) {
+            showToast('図面出力に失敗しました');
+          }
+        });
+        on('btnExportPlanPdf', 'click', async function () {
+          try {
+            const f = getCurrentFolder();
+            const c = await buildSynthesizedPlanCanvas();
+            const pdfBlob = canvasToSinglePagePdfBlob(c);
+            triggerDownloadBlob(pdfBlob, 'KazeLog_図面_' + f.name + '_' + getTodayYmd() + '.pdf');
+            $('exportPlanModal').classList.remove('open');
+            showToast('図面のみのPDFを保存しました');
+          } catch (e) {
+            showToast('PDF出力に失敗しました');
+          }
+        });
+
+        // リストタブ：フォルダ管理
+        on('btnNewFolder', 'click', function () {
+          folderModalMode = 'new';
+          $('folderModalTitle').textContent = '新規フォルダ作成';
+          $('folderNameInput').value = '';
+          $('folderModal').classList.add('open');
+        });
+        on('btnRenameFolder', 'click', function () {
+          const f = getCurrentFolder();
+          if (!f) return;
+          folderModalMode = 'rename';
+          $('folderModalTitle').textContent = 'フォルダ名の変更';
+          $('folderNameInput').value = f.name;
+          $('folderModal').classList.add('open');
+        });
+        on('btnCloseFolderModal', 'click', function () { $('folderModal').classList.remove('open'); });
+        on('btnSaveFolderModal', 'click', function () {
+          const name = ($('folderNameInput').value || '').trim();
+          if (!name) { showToast('フォルダ名を入力してください'); return; }
+          if (folderModalMode === 'new') {
+            const nf = { id: uid(), name: name, planDataUrl: '', planWidth: 900, planHeight: 620, outlets: [createDefaultOutlet('1', '', '', '', null, null)] };
+            state.folders.push(nf);
+            state.currentFolderId = nf.id;
+            state.currentOutletId = nf.outlets[0].id;
+            loadedPlanUrl = '';
+            showToast('フォルダ「' + name + '」を作成しました');
+          } else {
+            const f = getCurrentFolder();
+            if (f) f.name = name;
+            showToast('フォルダ名を変更しました');
+          }
+          $('folderModal').classList.remove('open');
+          persistState();
+          renderAll();
+        });
+
+        on('btnDeleteFolder', 'click', function () {
+          const f = getCurrentFolder();
+          if (!f) return;
+          if (state.folders.length <= 1) {
+            showToast('最後の1フォルダは削除できません');
+            return;
+          }
+          askConfirm(
+            'フォルダの削除',
+            'フォルダ「' + f.name + '」と含まれる図面・制気口リスト (' + f.outlets.length + '件) をすべて削除しますか？',
+            '削除する',
+            function () {
+              state.folders = state.folders.filter(function (x) { return x.id !== f.id; });
+              state.currentFolderId = state.folders[0].id;
+              ensureFolderHasOutlet(state.folders[0]);
+              loadedPlanUrl = '';
+              persistState();
+              renderAll();
+              showToast('フォルダを削除しました');
+            }
+          );
+        });
+
+        // 制気口追加モーダル
+        on('btnOpenAddOutletModal', 'click', function () {
+          const f = getCurrentFolder();
+          $('addNumInput').value = getNextAvailableNumber(f);
+          $('addRoomInput').value = '';
+          $('addSysInput').value = '';
+          $('addDesignInput').value = '';
+          $('addMemoInput').value = '';
+          $('addOutletModal').classList.add('open');
+        });
+        on('btnCloseAddOutlet', 'click', function () { $('addOutletModal').classList.remove('open'); });
+        on('btnConfirmAddOutlet', 'click', function () {
+          const f = getCurrentFolder();
+          const cleaned = String($('addNumInput').value || '').replace(/[^\d]/g, '');
+          const num = cleaned ? String(parseInt(cleaned, 10)) : '';
+          if (!num) { showToast('番号は1以上の数字を入力してください'); return; }
+          if (isDuplicateNumberInFolder(f, num, null)) {
+            showToast('このフォルダ内で番号 ' + num + ' は既に使用されています');
+            return;
+          }
+          const o = createDefaultOutlet(num, ($('addRoomInput').value || '').trim(), $('addSysInput').value, ($('addDesignInput').value || '').trim(), null, null);
+          o.shape = $('addShapeInput').value;
+          const sz = parseInt($('addSizeInput').value, 10) || 300;
+          if (o.shape === 'round') o.roundDia = sz;
+          else { o.rectSideA = sz; o.rectSideB = sz; }
+          o.memo = ($('addMemoInput').value || '').trim();
+          f.outlets.push(o);
+          state.currentOutletId = o.id;
+          $('addOutletModal').classList.remove('open');
+          persistState();
+          renderAll();
+          showToast('番号 ' + num + ' を追加しました');
+        });
+
+        // CSVインポート・出力
+        on('btnOpenImportModal', 'click', function () {
+          populateFolderSelects();
+          $('importTargetMode').value = 'current';
+          $('importExistingWrap').style.display = 'block';
+          $('importNewWrap').style.display = 'none';
+          $('importModal').classList.add('open');
+        });
+        on('btnCloseImport', 'click', function () { $('importModal').classList.remove('open'); });
+        on('importTargetMode', 'change', function (e) {
+          const isNew = e.target.value === 'new';
+          $('importExistingWrap').style.display = isNew ? 'none' : 'block';
+          $('importNewWrap').style.display = isNew ? 'block' : 'none';
+        });
+        on('btnDownloadTemplate', 'click', downloadCsvTemplate);
+        on('btnExecuteImport', 'click', executeCsvImport);
+        on('btnExportCsv', 'click', exportCurrentFolderCsv);
+
+        // 確認モーダル
+        on('btnConfirmCancel', 'click', closeConfirm);
+        on('btnConfirmOk', 'click', function () {
+          const fn = confirmCallback;
+          closeConfirm();
+          if (typeof fn === 'function') fn();
+        });
+      }
+
+      // 起動シーケンス
+      window.addEventListener('DOMContentLoaded', async function () {
+        initDimensionSelects();
+        setupViewportGestures();
+        bindEvents();
+        renderAll();
+
+        const saved = await loadPersistedState();
+        if (saved && Array.isArray(saved.folders) && saved.folders.length > 0) {
+          state = Object.assign(state, saved);
+          // 旧データ互換補正（純粋番号化）
+          state.folders.forEach(function (f) {
+            if (!Array.isArray(f.outlets)) f.outlets = [];
+            f.outlets.forEach(function (o, i) {
+              const p = parseSysAndPureNumber(o.system, o.number || o.outletNo || String(i + 1));
+              o.system = p.system;
+              o.number = p.number || String(i + 1);
+              if (!Array.isArray(o.measurements)) o.measurements = ['', '', '', ''];
+              if (!o.pointCount) o.pointCount = Math.max(4, o.measurements.length);
+            });
+          });
+        }
+        switchTab(state.activeTab || 'meas');
+      });
+    })();
+  </script>
+</body>
+</html>
